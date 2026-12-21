@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}JobTrack{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/jobtrack.css?v=20261215">
+  {% block page_styles %}
+  <style>
+    main * { margin: 0; padding: 0; }
+    .card {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: clamp(14px, 2vw, 22px);
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      margin-bottom: 20px;
+    }
+    h2 {
+      font-size: 19px; color: var(--title);
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 16px;
+      border-bottom: 1px solid #e8f1f8;
+    }
+    h2::before {
+      content: ""; width: 4px; height: 20px; border-radius: 2px;
+      background: var(--accent);
+    }
+    /* ---------- 表单 ---------- */
+    form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; font-size: 14px;
+      border: 1px solid var(--border-strong); border-radius: 6px;
+      background: #fff; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 120, 212, .15);
+    }
+    textarea { resize: vertical; min-height: 64px; }
+    button {
+      background: var(--accent);
+      color: #fff; border: none; padding: 10px 20px;
+      border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: background .12s;
+    }
+    button:hover { background: var(--accent-dark); }
+    button:active { transform: translateY(1px); }
+    /* ---------- 表格 ---------- */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--accent-soft); color: var(--title); font-weight: 600; }
+    th:first-child { border-radius: 6px 0 0 6px; }
+    th:last-child { border-radius: 0 6px 6px 0; }
+    tbody tr:hover td { background: var(--hover); }
+    td a { color: var(--accent); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    /* ---------- 状态 / 标签 ---------- */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .badge-待投 { background: #e8eef4; color: #54697c; }
+    .badge-已投 { background: var(--accent-soft); color: var(--accent-dark); }
+    .badge-笔试 { background: #ece8f8; color: #5b4fb8; }
+    .badge-面试 { background: #fdf3e0; color: #96660a; }
+    .badge-offer { background: #e3f4e8; color: #0d7a3e; }
+    .badge-拒, .badge-默拒 { background: #fbe9e9; color: #c02b2b; }
+    .badge-pending { background: #e8eef4; color: #54697c; }
+    .badge-running { background: #fdf3e0; color: #96660a; }
+    .badge-done { background: #e3f4e8; color: #0d7a3e; }
+    .badge-failed { background: #fbe9e9; color: #c02b2b; }
+    .badge-canceled { background: #e8eef4; color: #54697c; }
+    /* 企业类型标签 */
+    .badge-民企 { background: #e3f4e8; color: #0d7a3e; }
+    .badge-外企 { background: #e5f1fb; color: #0066b8; }
+    .badge-央国企 { background: #fbe9e9; color: #c02b2b; }
+    /* 行业词条标签 */
+    .badge-industry { background: #eef5fb; color: #48627a; }
+    /* AI 标签：马卡龙淡雅色系（帖子/评论/筛选栏同一大类同色） */
+    .tag-info_type { background: #e1eefb; color: #4a7cab; }
+    .tag-audience { background: #efe8fa; color: #7a68b3; }
+    .tag-industry { background: #e0f3e9; color: #43855f; }
+    .tag-role { background: #fdeede; color: #a97a3f; }
+    .tag-company { background: #fbe6ee; color: #ad5f85; }
+    .tag-city { background: #e1f2f5; color: #4c8296; }
+    .tag-salary { background: #faf1d5; color: #937f38; }
+    a.badge { text-decoration: none; }
+    /* 行内状态下拉（沿用 badge 配色） */
+    .status-select {
+      padding: 3px 6px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); cursor: pointer; width: auto;
+    }
+    /* ---------- 筛选 ---------- */
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .filters a {
+      text-decoration: none; color: #48627a; font-size: 13px;
+      padding: 6px 14px; border-radius: 6px;
+      background: #eef5fb; border: 1px solid var(--border);
+      transition: all .12s;
+    }
+    .filters a:hover { border-color: var(--border-strong); background: #e2eefa; }
+    .filters a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    /* 筛选栏彩色标签：与帖子/评论标签同色（马卡龙淡雅色系） */
+    .filters a.tag-info_type { background: #e1eefb; color: #4a7cab; border-color: #c9dff2; }
+    .filters a.tag-audience { background: #efe8fa; color: #7a68b3; border-color: #ddd0f0; }
+    .filters a.tag-industry { background: #e0f3e9; color: #43855f; border-color: #c8e7d6; }
+    .filters a.tag-role { background: #fdeede; color: #a97a3f; border-color: #f3dcc0; }
+    .filters a.tag-company { background: #fbe6ee; color: #ad5f85; border-color: #f2cddd; }
+    .filters a.tag-city { background: #e1f2f5; color: #4c8296; border-color: #c6e5ea; }
+    .filters a.tag-salary { background: #faf1d5; color: #937f38; border-color: #eeddb1; }
+    .filters a.tag-active { box-shadow: 0 0 0 2px var(--accent); font-weight: 700; }
+    .empty { text-align: center; color: #8fa6ba; padding: 44px 0; }
+    .delete-btn { background: #d13438; padding: 6px 13px; font-size: 12px; }
+    .delete-btn:hover { background: #b22b2f; }
+    .toggle-btn { background: var(--accent); padding: 6px 13px; font-size: 12px; }
+    .toggle-btn:hover { background: var(--accent-dark); }
+    .btn-link {
+      display: inline-block; background: var(--accent); color: #fff;
+      padding: 10px 20px; border-radius: 6px; font-size: 14px;
+      font-weight: 600; text-decoration: none; transition: background .12s;
+    }
+    .btn-link:hover { background: var(--accent-dark); }
+    /* ---------- 表格工具类（列宽固定 + 截断） ---------- */
+    .table-fixed { table-layout: fixed; min-width: 960px; }
+    .table-fixed th, .table-fixed td { overflow: hidden; }
+    .nowrap { white-space: nowrap; }
+    .ellipsis { white-space: nowrap; text-overflow: ellipsis; }
+    .clamp-3 {
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* ---------- 分页 / 提示条 ---------- */
+    .pager { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .pager a { text-decoration: none; color: #48627a; padding: 5px 11px; border-radius: 6px; background: #eef5fb; border: 1px solid var(--border); }
+    .pager a:hover { border-color: var(--border-strong); background: #e2eefa; }
+    .pager a.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .flash-ok { background: #e3f4e8; border: 1px solid #bfe3cc; color: #0d7a3e; padding: 9px 12px; border-radius: 6px; font-size: 13px; margin-top: 10px; }
+    .flash-err { background: #fbe9e9; border: 1px solid #f2c9c9; color: #c02b2b; padding: 9px 12px; border-radius: 6px; font-size: 13px; margin-top: 10px; }
+  </style>
+  {% endblock %}
+</head>
+<body>
+  {% set path = request.url.path %}
+  {% macro nav_link(url, label, tab='', hint='') -%}
+    <a href="{{ url }}"{% if tab %} data-tab="{{ tab }}"{% endif %}{% if hint %} title="{{ hint }}"{% endif %}{% if path == url.split('#')[0] and (not tab or tab == 'jobs') %} aria-current="page"{% endif %}>{{ label }}</a>
+  {%- endmacro %}
+  <header class="site-bar">
+    <div class="site-bar-inner">
+      <div class="site-brand"><img src="/static/favicon.svg" alt="" width="32" height="32">JobTrack</div>
+      <nav class="site-nav" aria-label="主要页面">
+        <div class="site-links">
+          {{ nav_link('/workspace', '我的机会', 'jobs') }}
+          {{ nav_link('/aggregate', '发现岗位', hint='飞书 / 牛客导入') }}
+          {{ nav_link('/workspace#companies', '公司与机构', 'companies') }}
+          {{ nav_link('/xhs#bloggers', '小红书监控', hint='小红书经验与监控') }}
+          {{ nav_link('/report', '经验日报') }}
+        </div>
+        <details class="site-more">
+          <summary>资料与设置</summary>
+          <div class="site-menu">
+            {{ nav_link('/workspace#sources', '公共信息渠道', 'sources') }}
+            {{ nav_link('/workspace#taxonomy', '分类与状态', 'taxonomy') }}
+            {{ nav_link('/monitor', '公司监控配置') }}
+            {{ nav_link('/', '旧版简表') }}
+          </div>
+        </details>
+      </nav>
+      {% if share_restricted %}<span class="site-share" title="分享模式：外部访客只读">分享模式</span>{% endif %}
+    </div>
+  </header>
+  <script>
+    (() => {
+      const menu = document.querySelector('.site-more');
+      document.addEventListener('click', event => {
+        if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+      });
+      document.addEventListener('keydown', event => {
+        if (menu.open && event.key === 'Escape') {
+          menu.open = false;
+          menu.querySelector('summary').focus();
+        }
+      });
+      const current = document.querySelector('.site-links [aria-current]');
+      if (current) current.scrollIntoView({inline: 'nearest', block: 'nearest'});
+    })();
+  </script>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% block after_main %}{% endblock %}
+</body>
+</html>

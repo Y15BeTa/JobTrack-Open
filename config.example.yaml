@@ -1,0 +1,131 @@
+# =====================================================
+# JobTrack — 示例配置 (config.example.yaml)
+# -----------------------------------------------------
+# 这是【开源模板】：只展示"有哪些字段可配"，值是通用示例，
+# 不含任何真实个人信息。
+#
+# 使用方法：
+#   1. 复制本文件为 config.local.yaml（你在本机的私有配置）
+#      cp config.example.yaml config.local.yaml
+#   2. 在 config.local.yaml 里填你自己的偏好（城市/关键词/数据源
+#      开关/API key 等）。
+#   3. config.local.yaml 已被 .gitignore 排除，永不进仓库。
+#
+# ⚠️ 代码里绝不硬编码个人偏好（城市/岗位类型/关键词），
+#    一切偏好只从本配置文件读取。
+# =====================================================
+
+# ---------- 应用 ----------
+app:
+  host: "127.0.0.1"       # 监听地址（本地自托管用 localhost）
+  port: 8000              # 网页端口，浏览器访问 http://127.0.0.1:8000
+  debug: false            # 开发时可开，生产关
+
+# ---------- 旧版分享功能（公开版启动器强制关闭；不要暴露真实数据） ----------
+share:
+  enabled: false          # true = 开启分享模式
+  username: "friend"      # 登录用户名（自定，浏览器弹窗输入）
+  password: ""            # 访问口令（enabled=true 时必须设置）
+  read_only: true         # 只读（建议保持 true）
+  hidden_pages: []        # 想隐藏的栏目路径，如 ["/"] 可隐藏「投递跟踪」
+  allow_local_admin: true # 本机直连（不走隧道）视为管理员：免口令、不受只读限制
+
+# ---------- 数据库 ----------
+# 默认 SQLite（零安装，开箱即用）。
+# 想用 PostgreSQL：把 url 换成下面注释那行（需补装 psycopg2-binary）。
+database:
+  url: "sqlite:///./data/jobtrack.db"
+  # url: "postgresql+psycopg2://user:password@localhost:5432/jobtrack"
+
+# ---------- 个人偏好（"只适用于你"的信息都放这里，不开源） ----------
+# ⚠️ 未接入：预留给 AI 选岗（FR-011），当前改了不生效
+preferences:
+  search_scope: "秋招"          # 秋招 / 实习 / 社招
+  target_cities: []        # 倾向城市，可多个
+  target_industries: []
+  target_job_types: []
+  # 硬性关键词（必须命中才推荐）与加分关键词（命中加分）
+  required_keywords: []
+  preferred_keywords: []
+
+# ---------- 数据源开关（每个源独立，一个挂不影响其它） ----------
+sources:
+  company_monitoring:
+    enabled: false           # 需求4：目标公司招聘监控（⚠️ 未接入：页面清单可用，定时抓取未做）
+    companies: []           # 目标公司清单（官方招聘页 / ATS 链接），见下
+    # 示例（职责只是展示格式，别填真实公司）：
+    # - name: "示例公司A"
+    #   url: "https://example.org/careers"
+    #   board: "greenhouse"     # greenhouse/ashby/lever/官网/自定义
+    watch_interval_minutes: 360   # 监控频率（分钟）
+    notify_on_new: true           # 新职位实时提醒（需求5 → 邮件）
+    notify_on_change: true        # 状态变化提醒
+
+  xiaohongshu:
+    enabled: false           # 需求5：爬小红书秋招帖子+评论（⚠️ 未接入：此总开关未读取，实际参数见下）
+    # 用 xhs-cli 抓取（独立 venv 安装；登录在网页控制台扫码完成）。此处不放登录态。
+    keywords: []
+    # —— 网站内爬虫控制台（FR-012）——
+    tool_exe: ""            # xiaohongshu-cli 可执行文件完整路径（独立 venv），如 "...\Scripts\xhs.exe"
+    tool_python: ""         # 该 venv 的 python.exe（网页扫码登录脚本用它启动）
+    default_limit: 10       # 新建抓取任务的默认帖子数
+    max_limit: 20           # 单任务上限（安全阀，防手滑抓太多）
+    worker_interval_seconds: 15   # 抓取队列轮询间隔（秒）
+
+  aggregators:
+    enabled: false          # 需求6：多源汇总（⚠️ 未接入：代码只读各渠道自己的 enabled）
+    feishu:
+      enabled: false        # 飞书共享多维表格（公开分享链接，匿名只读，无需登录）
+      host: ""              # 分享链接域名，如 https://xxx.feishu.cn（私有）
+      base_token: ""        # 分享链接 /base/<base_token> 段（私有）
+      table_id: ""          # 链接 ?table=<table_id>（私有）
+      view_id: ""           # 链接 &view=<view_id>（私有）
+      filters:              # 导入筛选（"包含"语义）
+        batches: []         # 批次选项，如 ["秋招", "秋招提前批"]
+        batch_mode: "exact" # exact=选项精确匹配；contains=文本包含
+        cities: []          # 工作地点，留空不过滤
+        city_mode: "contains"  # contains=文本包含（"北京 武汉"这类长串也算）
+      app_id: ""            # 备用：官方 API 路线（当前方案不需要）
+      app_secret: ""
+    nowcoder:
+      enabled: false        # 牛客校招（接口已验证，见 docs/可行性调查.md）
+      city: ""           # 抓取城市（与站点筛选一致）
+      recruit_type: 1       # 1=校招 / 2=实习 / 3=社招
+      page_size: 20
+      max_pages: 3          # 首次接入建议限制页数；0 = 不限制
+      ai_biz_type: false     # 缺企业类型的公司由 AI 兜底判断（宁缺勿错，结果缓存不重复问）
+    guopin:
+      enabled: false        # 国聘网（纯 SPA，难爬，风险高）
+
+# ---------- AI（LLM） ----------
+# 你有自己的 DeepSeek API key。AI 只在"需要理解语义"的环节用
+# （提炼风评、写日报、选岗），爬虫/清洗/去重用确定性代码，不碰 LLM。
+ai:
+  # DeepSeek 开放 API（OpenAI 兼容格式）
+  provider: "deepseek"
+  base_url: "https://api.deepseek.com/v1"
+  api_key_env: "DEEPSEEK_API_KEY"   # key 从环境变量读
+  api_key: ""                       # 选填：也可填在私有 config.local.yaml（该文件已被 gitignore）
+  model: "deepseek-chat"
+  max_tokens: 1024
+  temperature: 0.3
+  timeout_seconds: 60
+  retries: 3               # 单次调用失败重试次数（生产级 harness 暂不需要）
+  # 自动打标（烧 token）：由 `python -m src.scheduler.auto_tagger --watch` 读取，
+  # 启动.bat 会自动带起该守护；false = 只在手动跑 tagger 时打标。
+  auto_enrich: false
+  auto_tag_interval_minutes: 10    # 自动打标检查间隔（分钟）
+  auto_report_hour: 9      # 日报推送小时（0-23）（⚠️ 未接入：日报推送未做）
+
+# ---------- 通知（需求5：邮件提醒；⚠️ 未接入：邮件功能未做，改了不生效） ----------
+notify:
+  method: "email"           # email / 预留 webhook
+  email:
+    smtp_host: ""           # SMTP 服务器（私有，走 config.local / 环境变量）
+    smtp_port: 465
+    smtp_user: ""           # 发件邮箱（私有）
+    smtp_password_env: "SMTP_PASSWORD"   # 密码从环境变量读
+    to: []                  # 收件人（私有：你自己的邮箱）
+    daily_digest_enabled: false       # 定期日报（需求5b）
+    digest_frequency: "daily"        # daily / weekly
+    realtime_enabled: false           # 实时提醒（需求5a）

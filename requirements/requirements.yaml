@@ -1,0 +1,276 @@
+# =========================================================
+# JobTrack — 需求基线 (requirements.yaml)
+# 方法论依据：CS5351 需求工程 (RE)
+# 需求是唯一真源；改需求先改本文件，再让 coding agent 实现
+# =========================================================
+#
+# 字段约定：
+#   id           唯一编号；前缀 FR=功能 / NFR=非功能 / INV=不变式 (invariant)
+#   type         functional | non-functional | invariant
+#   statement    人话描述 WHAT
+#   fit_criteria 可验证的验收标准（会转成测试用例）
+#   status       active | draft | superseded | dropped | planned
+#   resource     依赖的数据源/前置条件（数据源未验证 → 标 draft）
+# =========================================================
+
+requirements:
+
+  # 2026-12-15 用户要求统一蓝色主题与顶部导航
+  - id: REQ-JOB-FR-022
+    type: functional
+    statement: "所有工作台和工具页面使用同一套偏蓝色的视觉样式和顶部导航。"
+    fit_criteria: "各页使用相同主题、导航入口和顺序，正确标识当前页。工作台子页切换和浏览器前进后退同步更新，窄屏可以访问所有入口。"
+    status: active
+
+  # 2026-12-15 用户要求：合并当期与历史视图，默认按投递状态查看全部机会
+  - id: REQ-JOB-FR-023
+    type: functional
+    statement: "个人机会默认展示全部记录（含历史待复核），以投递状态作为主要筛选，招聘有效性只作提示。"
+    fit_criteria: "默认视图不按招聘有效性隐藏记录；全部投递状态筛选作用于所有记录；投递记录（含已结束）包含历史已投和面试记录；招聘有效性字段与历史数据保留；快速录入、投后管理与修改历史不受影响。"
+    status: active
+
+  # 2026-12-15 用户要求：笔试/面试的邮件跟进数据要清楚可查
+  - id: REQ-JOB-FR-024
+    type: functional
+    statement: "个人机会工作台为笔试/面试阶段提供一键筛选，阶段说明可读，并保留完整邮件时间线供查看。"
+    fit_criteria: "快捷视图含「笔试 / 面试」且只匹配这两种状态；阶段说明在列表最多两行显示，title 与编辑详情可看全文；投递状态筛选、搜索覆盖新写入的邮件整理数据；原有全部机会视图保留。"
+    status: superseded
+    superseded_by: REQ-JOB-FR-026
+
+  # 2026-12-15 用户明确：单次未参加只是当次事件，不是放弃整个机会或公司
+  - id: REQ-JOB-FR-025
+    type: functional
+    statement: "个人机会按次记录流程事件（日期、环节、结果、备注），单次未参加不影响整条机会的投递状态。"
+    fit_criteria: "每条机会可新增、修改、删除多条流程记录；记录「未参加（仅本次）」时机会 status 不变；编辑窗口可见记录，列表显示记录数，搜索覆盖其文字；之后的新邀请/重新投递可继续追加；导出包含 rounds。"
+    status: active
+
+  # 2026-12-15 用户要求：按参加类型分开快捷视图（真人面试 / AI 面试 / 笔试 / 测评）
+  - id: REQ-JOB-FR-026
+    type: functional
+    statement: "个人机会工作台按已参加流程记录，把真人面试、AI 面试、笔试、测评分开筛选，不按投递状态混算。"
+    fit_criteria: "顶部 8 张统计卡：第一行 七天内截止 / 待投与准备中 / 已投后续 / 到期跟进，第二行 真人面试 / AI 面试 / 笔试 / 测评（3/6/12/0，按公司+日期去重后的已参加流程记录数）；点击只筛对应流程记录的机会；合并的「笔试 / 面试」快捷视图删除；阶段说明仍最多两行、title 与编辑详情可看全文；搜索覆盖邮件整理数据；原有全部机会视图保留。"
+    status: superseded
+    superseded_by: REQ-JOB-FR-027
+
+  # 2026-12-15 用户要求：顶部第 4 张「到期跟进」卡换成「最关注」
+  - id: REQ-JOB-FR-027
+    type: functional
+    statement: "个人机会工作台顶部第 4 张统计卡与快捷视图由「到期跟进」改为「最关注」，筛选 priority=最关注 或 tags 含「最关注」的机会；其余按已参加流程记录的四个视图保留。"
+    fit_criteria: "顶部 8 张统计卡：第一行 七天内截止 / 待投与准备中 / 已投后续 / 最关注，第二行 真人面试 / AI 面试 / 笔试 / 测评；点击只筛对应机会；『最关注』匹配 priority='最关注' 或 tags 含『最关注』；『到期跟进』快捷视图移除，其余原 FR-026 的 fit 继续成立。"
+    status: active
+
+
+  # 2026-12-15 用户要求：详情改为浮层，点框外关闭
+  - id: REQ-JOB-FR-028
+    type: functional
+    statement: "「我的机会」表格的详情以浮在页面上方的弹层显示：点击任意一行或「展开 ▾」打开；点击弹层外部、按 Esc 或「关闭」即收起。"
+    fit_criteria: "点击行文字（链接/按钮除外）或「展开 ▾」调用 dialog.showModal() 打开详情浮层；浮层显示全部非空字段与流程记录；点 backdrop（ev.target===dialog）、Esc、关闭按钮能关闭；关闭后焦点回到触发行；不再使用行下内联展开。"
+    status: active
+
+
+  # 2026-12-15 用户要求：第二行四个流程视图由浅到深排序
+  - id: REQ-JOB-FR-029
+    type: functional
+    statement: "顶部第二行四个流程视图统计卡按由浅到深排序：测评 → 笔试 → AI 面试 → 真人面试。"
+    fit_criteria: "stats.innerHTML 与 isCard 的四个流程 view 顺序均为 测评、笔试、AI 面试、真人面试；快捷视图下拉同序；计数逻辑不变（按已参加流程记录、公司+日期去重）。"
+    status: active
+
+
+  # 2026-12-15 用户要求：下排四个流程统计卡标签加「已做-」前缀
+  - id: REQ-JOB-FR-030
+    type: functional
+    statement: "顶部第二行四个流程统计卡标签前加「已做-」：已做-测评 / 已做-笔试 / 已做-AI 面试 / 已做-真人面试，表明它们是统计而非投递状态。"
+    fit_criteria: "统计卡 span 显示 已做-<view>（仅 FLOW_VIEWS 视图）；data-view、filters.view 与计数逻辑不变；其它统计卡标签不变。"
+    status: active
+
+  # 2026-12-14 未来半年跨公司、学校与机构的机会收集及投递管理
+  - id: REQ-JOB-FR-020
+    type: functional
+    statement: "从招聘汇总收集个人机会，支持按地点、收录时间与是否已收集查找，保留原始来源。"
+    fit_criteria: "同一条汇总同一批次重复点击不会产生重复投递。明确展示已收集状态并可回到对应记录。同机构不同岗位可分开管理。飞书变更可更新来源截止信息，保留人工备注和已有申请。"
+    status: active
+
+  - id: REQ-JOB-FR-021
+    type: functional
+    statement: "个人机会默认关注当期，统一简表与工作台的投递记录，支持快速录入和投后管理。"
+    fit_criteria: "支持查询历史、临近截止、待投、投后及到期跟进。分类筛选与当期计数一致。快速维护状态、真实投递日期、下一步、跟进日期和简历版本。简表不伪造日期，不展示归档，状态变更写入历史。"
+    status: superseded
+    superseded_by: REQ-JOB-FR-023
+
+  - id: REQ-JOB-FR-016
+    type: functional
+    statement: "在现有投递表和公司表上提供本地机会工作台，分别维护机构性质、规模、行业、招聘批次、机会类型和自由标签，保存地点、资格、薪酬、申请状态及下一步；支持多条件筛选及编辑。"
+    fit_criteria: "旧投递与新工作台共用 jobs，旧公司与机构观察池共用 monitored_companies；重启后分类和状态保留；按输入的任意地点筛选，不包含地点未知；未投递记录不伪造投递日期；自定义分类可新增，已有数据不因调整分类被删除。"
+    status: active
+
+  - id: REQ-JOB-FR-017
+    type: functional
+    statement: "维护常用信息源库；每条岗位和机构可关联多个信息源，并单独保存具体公告链接、来源说明、核验日期和材料目录。"
+    fit_criteria: "信息源可新增编辑；岗位来源可追溯到具体公告或本地记录；入口可访问与岗位正在招聘分别记录；失效来源仍可保留历史记录。"
+    status: superseded
+    superseded_by: REQ-JOB-FR-019
+
+  - id: REQ-JOB-FR-018
+    type: functional
+    statement: "工作台明确区分个人机会、外部招聘汇总、公司资料与社区经验；飞书导入及小红书监控提供显眼入口，公共渠道和分类配置放入资料设置。公司页能查看其关联机会，申请状态只在具体机会维护。"
+    fit_criteria: "工作台直接提供 /aggregate 和 /xhs#bloggers 链接；公司关联机会按关联ID优先、未关联时按名称匹配，展示数量并可跳转筛选；旧功能表单和路由保留；页面不把已配置开关宣称为自动任务正在运行；不修改既有岗位、公司、来源或抓取数据。"
+    status: active
+
+  - id: REQ-JOB-FR-019
+    type: functional
+    statement: "公共信息渠道以跨公司汇总、学校就业、经验社区及档案为主；单一公司官网在公司资料维护。保留已有企业官网来源及历史引用，可切换查看；具体机会仍直接记录公告链接，关联公共渠道可选。"
+    fit_criteria: "公共渠道默认不展示企业官网，可切换全部或历史企业官网；不删除旧来源和引用；展示来源关联机会数量，可直接查看；岗位表单可直接填公告链接而无需新建渠道。"
+    status: active
+
+  - id: REQ-JOB-NFR-005
+    type: non-functional
+    statement: "提供 macOS 本地启动入口、工作台 JSON 导出和 SQLite 完整备份，私人数据留在 gitignore 的 data 下，不要求在线文档服务。"
+    fit_criteria: "可绑定 127.0.0.1 启动；迁移幂等并保留旧记录；有状态变更历史及过期编辑冲突提示；新的工作台 API 拒绝外部访客和跨站写请求；所有 offline 测试通过。"
+    status: active
+
+  # ---------- REQ 0：基础 / 个人数据（精简，作为选岗与跟踪的底座） ----------
+  - id: REQ-JOB-FR-001
+    type: functional
+    statement: "系统能持久化用户个人信息：姓名、学历、技能栈、求职方向、倾向城市、联系方式。具体值由用户在私有 config 中填写，仓库中只保留字段结构（示例见 config.example.yaml）。"
+    fit_criteria: "增删改查后刷新页面数据不丢；每条记录有唯一 id 与 created_at。"
+    status: active
+
+  - id: REQ-JOB-INV-001
+    type: invariant
+    statement: "所有记录必须有唯一 id 与创建时间戳 created_at。"
+    fit_criteria: "对任意 table 查询任意记录，均可取到 id 与 created_at。"
+    status: active
+
+  # ---------- REQ 3：投递跟踪（MVP 核心，标准7字段） ----------
+  - id: REQ-JOB-FR-002
+    type: functional
+    statement: "系统能记录每一笔投递，含标准 7 字段：公司、岗位、投递平台、投递日期、当前状态（待投/已投/笔试/面试/offer/拒/默拒）、岗位链接、备注。"
+    fit_criteria: "支持新增/编辑/删除/批量导入；可按公司、平台、状态筛选列表；状态字段为固定枚举。"
+    status: active
+    # 进度（2026-09-27）：基础版已可用（新增/删除/行内改状态/按状态筛选）；
+    # 批量导入已落地「书签桥」（FR-013）；CSV/Excel 导入、编辑、按公司/平台筛选待开发；需求保留。
+
+  - id: REQ-JOB-FR-003
+    type: functional
+    statement: "系统能对投递记录按状态分组统计（如：各平台投递数、各状态数、投递时间线）。"
+    fit_criteria: "能生成按平台/状态/时间的汇总；数据与明细一致。"
+    status: active
+
+  # ---------- REQ 4：目标公司招聘监控 + 邮件提醒（MVP 核心） ----------
+  - id: REQ-JOB-FR-004
+    type: functional
+    statement: "系统能维护『目标公司清单』，并定时监控这些公司的新增招聘岗位（职位的发布）。"
+    fit_criteria: "目标公司清单可增删；定时任务能拉取到每个清单内公司的新发布职位并落库；监控频率可在配置中调整。"
+    resource: "公司官网/公众号/招聘页可抓取性需验证（见 docs/可行性调查.md）。"
+    status: active
+
+  - id: REQ-JOB-FR-005
+    type: functional
+    statement: "系统能通过邮件提醒用户：(a) 监控到新职位或岗位状态变化时实时提醒；(b) 定期发送汇总日报（每日或每周一封）。"
+    fit_criteria: "两套提醒均可配置开关与频率；邮件内容包含公司、岗位、链接；发送失败有日志。"
+    status: active
+
+  # ---------- REQ 6：多源数据汇总成大表（MVP 核心，数据源未验证→draft） ----------
+  - id: REQ-JOB-FR-006
+    type: functional
+    statement: "系统能从已配置的数据源获取符合用户筛选条件的招聘信息，去重、清洗后汇总成一张个性化秋招信息大表。"
+    fit_criteria: "每个渠道可独立开关与配置；抓到的数据经过去重与字段统一；落库后可导出。"
+    resource: "牛客/国聘为 JS 渲染，需验证抓取方式；飞书 base 需调研 API 与鉴权。未验证前保持 draft。"
+    status: draft
+
+  # ---------- REQ 5：小红书社区信息流（秋招生态快照，MVP 核心，复用 xhs-cli） ----------
+  # ⚠️ 重定位：小红书不是放岗信息源，而是秋招社区——汇集公司评价/别人进度/
+  #    学习准备/情绪发泄等。核心诉求 = 打标签 + 汇总 + AI 提炼 + 高效阅读。
+  - id: REQ-JOB-FR-007
+    type: functional
+    statement: "系统能抓取小红书上的秋招相关帖子（含帖子正文与评论区，通过可选的 xhs-cli 工具），保存为可后续分析的结构化数据。"
+    fit_criteria: "用 xhs-cli 或其他已验证方式抓取；帖子与评论落库；抓取失败有日志与按 URL 去重。"
+    resource: "复用同学已验证的 xhs-cli 路径；正文+评论区双源。"
+    status: active
+
+  - id: REQ-JOB-FR-008
+    type: functional
+    statement: "系统能用 AI（LLM）自动为每条秋招帖子/评论打多维度标签：信息类型（公司评价/投递进度/学习经验/情绪发泄/岗位信息/其他…）、人群属性（工科/文科/985/硕士…）、行业（AI/互联网/硬科技/生物…）、岗位（算法/运营/数据…）、其他（公司名/地区/薪资）。只打原文明确提到的标签，不确定的不打，宁可少打不错打。"
+    fit_criteria: "每条帖子打标结果落库并保留原始来源链接；只打明确证据的标签，无证据不生成；AI 打标失败有日志与重试；打标成本受控（可配置触发范围）。"
+    resource: "需要 DeepSeek API key（走 config.local / 环境变量）。"
+    status: active
+
+  # ---------- REQ 5b：社区信息高效阅读（标签筛选 + AI 摘要，两者都要） ----------
+  - id: REQ-JOB-FR-009
+    type: functional
+    statement: "系统能按标签筛选/分组浏览社区帖子列表（如：只看「公司评价+AI行业」或只看「985+算法岗」），便于高效阅读。"
+    fit_criteria: "可按任意标签组合筛选与分组；列表展示帖文摘要、标签与来源链接；结果可排序。"
+    status: active
+
+  - id: REQ-JOB-FR-010
+    type: functional
+    statement: "系统能用 AI 将一段时间内的社区讨论汇总成一份摘要报告（如每天/每周一报），归纳出大家重点关注的话题、公司风评变化、被看好/被唱衰的公司，并附来源。"
+    fit_criteria: "报告覆盖设定时间范围；结论可追溯（每个观点标注来源帖子链接）；含 AI 生成免责声明；可配置推送频率与开关。"
+    resource: "AI 汇总，需 DeepSeek API key；与日报能力（FR-005）可共用通知通道。"
+    status: active
+
+  # ---------- REQ 5c：网站内爬虫控制台（登录管理 + 抓取任务队列） ----------
+  - id: REQ-JOB-FR-012
+    type: functional
+    statement: "系统能在网站『小红书画板』栏目内提供爬虫控制台：查询小红书登录状态与当前账号、在网页内展示登录二维码完成扫码登录、提交抓取任务（关键词/数量/排序/是否抓评论），并查看任务队列状态与抓取结果。"
+    fit_criteria: "登录状态可手动刷新并展示当前账号（含登录态保存时间）；未登录时可发起扫码登录，二维码在网页展示且扫码后状态自动更新；抓取任务可创建（参数有校验与上限）、由后台队列逐条执行、状态可见（pending/running/done/failed）、结果计数落库；单任务失败不影响其它任务。"
+    resource: "xiaohongshu-cli 已验证可用（独立 venv，路径走私有 config）；登录态存于用户目录 ~/.xiaohongshu-cli。"
+    status: active
+
+  # ---------- REQ 5d：Chrome 书签桥（投递台账自动维护，2026-09-27 用户确认） ----------
+  - id: REQ-JOB-FR-013
+    type: functional
+    statement: "系统提供『JobTrack 书签桥』：本机 Chrome 扩展自动读取完整书签树（含保存在 Google 账号里的书签），把「待投/已投」文件夹下的链接同步为投递记录（批量导入通道）。"
+    fit_criteria: "安装扩展后书签变化自动同步；按 URL 去重（重复同步不重复入库）；「待投→已投」自动更新；人工改过的状态（笔试/面试/offer/拒/默拒）不被覆盖；书签移出「待投/已投」时自动导入的记录同步删除（人工改过状态的保留）；接口仅本机可调用（外部访客 403）。"
+    resource: "数据来自用户本机 Chrome 书签树（账号书签说明见 docs/可行性调查.md）；仅 127.0.0.1 通信。"
+    status: active
+
+  # ---------- REQ 5e：投递站点岗位级同步（一级/二级层级 + 专用登录档案） ----------
+  # 2026-09-27 用户确认：书签行 = 一级标题（站点），同步来的岗位 = 二级标题；
+  # 第一个适配器做北森系（zhiye.com / hotjob.cn）。
+  - id: REQ-JOB-FR-014
+    type: functional
+    statement: "系统能对已投递的招聘站点做岗位级同步：通过本机『专用浏览器档案』（一次登录、长期复用）抓取各站『我的投递』页，把站点（一级）展开为具体岗位（二级）记录并更新其状态。先支持北森系，再扩展 Moka / 国聘等。"
+    fit_criteria: "登录助手能带出全部待登录北森站点（登录态存本地档案、不进仓库）；站点同步后岗位以二级行挂在一级行下；岗位状态映射为七态（映射不了的保留原文）；登录过期时页面提示『需重新登录』；删除/移出一级行时级联删除其二级行。"
+    resource: "北森页面结构需实测后适配（docs/可行性调查.md）；依赖本机 Chrome（Playwright channel=chrome）。"
+    status: draft  # 实测通过前保持 draft
+
+  # ---------- REQ 5f：小红书博主监控（持续追踪秋招博主，2026-10-06 用户确认） ----------
+  - id: REQ-JOB-FR-015
+    type: functional
+    statement: "系统能持续监控若干秋招博主：添加博主（小红书号/主页链接/昵称均可）、启停与删除；首次同步抓取其历史公开笔记，之后定期增量抓新帖（已入库的跳过），博主帖子与关键词帖子同样落库、打标、可浏览。"
+    fit_criteria: "添加博主时能解析出 user_id（红书号/链接/昵称）；同步按 note_id 去重、增量只抓新帖正文（老帖跳过并顺带刷新点赞数）；遇验证码/风控立即中止本轮且不丢已抓数据；页面可看博主列表、帖子数与上次同步时间；博主帖标注来源便于区分。"
+    resource: "xiaohongshu-cli 的 search-user / user-posts 命令已实测可用（docs/可行性调查.md，2026-10-06）。"
+    status: active
+
+  # ---------- REQ 7：综合选岗（二期，LLM 综合评价） ----------
+  - id: REQ-JOB-FR-011
+    type: functional
+    statement: "系统能结合个人能力（REQ-JOB-FR-001 的技能栈）与岗位 JD 及网络评价（小红书等），对候选岗位做 LLM 综合评价，输出推荐与理由。"
+    fit_criteria: "能对一批岗位生成打分与理由；结果可解释、可追溯（依据哪些 JD/评价得出）。"
+    status: planned  # 二期，非 MVP
+
+  # ---------- 非功能需求 NFR ----------
+  - id: REQ-JOB-NFR-001
+    type: non-functional
+    statement: "数据持久化。应用重启后，所有投递、公司清单、爬取的数据均不丢失。"
+    fit_criteria: "重启进程后数据完整；用 PostgreSQL 存储。"
+    status: active
+
+  - id: REQ-JOB-NFR-002
+    type: non-functional
+    statement: "爬虫需具备基本的健壮性：单个数据源失败不影响整体运行，并有日志与可重试机制。"
+    fit_criteria: "任一数据源抛错时其它任务继续；异常有 trace 日志；网络错误可重试。"
+    status: active
+
+  - id: REQ-JOB-NFR-003
+    type: non-functional
+    statement: "配置（API key / token / 数据源链接）不硬编码进代码，走环境变量或配置文件。"
+    fit_criteria: "仓库中无明文密钥；修改配置不需改代码。"
+    status: active
+
+  - id: REQ-JOB-NFR-004
+    type: non-functional
+    statement: "本项目优先以验证过的数据源为底线（可行性优先），不虚构任何爬取能力。"
+    fit_criteria: "凡涉及爬取，代码文件头注明数据源与可行性依据；未验证的数据源标 draft 或直接不做。"
+    status: active

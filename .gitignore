@@ -1,0 +1,29 @@
+# Local data, private notes, and credentials
+/data/
+/private/
+AGENTS.local.md
+AGENTS.override.md
+/docs/agent-exercise.md
+/开发总规划.md
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+.env
+.env.*
+*.env
+config.local.*
+*.pem
+*.key
+
+# Local output and tooling
+*.log
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+.pytest_cache/

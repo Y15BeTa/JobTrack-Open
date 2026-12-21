@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 250px; margin: 0; padding: 12px 14px; font: 13px/1.7 "Microsoft YaHei", sans-serif; color: #222; }
+  h1 { font-size: 14px; margin: 0 0 6px; }
+  #status { color: #555; min-height: 36px; white-space: pre-line; }
+  button { margin-top: 8px; width: 100%; padding: 6px 0; border: 1px solid #c9cdd4; border-radius: 6px; background: #f5f6f8; cursor: pointer; font-size: 13px; }
+  button:hover { background: #eceef1; }
+  button:disabled { color: #aaa; cursor: default; }
+  .hint { color: #999; font-size: 11px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>JobTrack 书签桥</h1>
+<div id="status">加载中…</div>
+<button id="sync">立即同步</button>
+<div class="hint">自动：Chrome 启动 / 书签变化 / 每 30 分钟</div>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}投递跟踪 · JobTrack{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><div><h1>旧版简表</h1></div></div>
+  <style>
+    .row-parent > td { border-top: 2px solid #eceef1; }
+    .row-child > td { background: #fafbfc; }
+    .row-child td:first-child { padding-left: 26px; }
+    .child-company { color: #8a9099; font-size: 12px; }
+    .child-count { margin-left: 8px; font-size: 12px; color: #6b7280;
+                   background: #f0f2f5; border-radius: 10px; padding: 1px 8px; }
+  </style>
+
+  <!-- 添加投递表单（分享模式下隐藏） -->
+  {% if not share_restricted %}
+  <div class="card">
+    <h2>添加投递</h2>
+    <p>这里是旧版简表。<a href="/workspace">在我的机会中维护投递日期、跟进提醒和简历版本</a>。未填的投递日期保留为空。</p>
+    <form class="grid" action="/jobs" method="post">
+      <div>
+        <label>公司 *</label>
+        <input name="company" required placeholder="如：联影医疗">
+      </div>
+      <div>
+        <label>岗位 *</label>
+        <input name="position" required placeholder="填招聘页上的岗位名">
+      </div>
+      <div>
+        <label>投递平台</label>
+        <input name="plat" placeholder="如：官网 / 牛客 / BOSS">
+      </div>
+      <div>
+        <label>投递日期</label>
+        <input name="date_str" type="date">
+      </div>
+      <div>
+        <label>状态</label>
+        <select name="status">
+          {% for s in statuses %}
+            <option value="{{ s }}" {% if s == '待投' %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>岗位链接</label>
+        <input name="link" placeholder="https://...">
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>备注</label>
+        <textarea name="note" placeholder="笔试时间 / 面试轮次 / 内推人 / 提醒事项..."></textarea>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <button type="submit">添加投递</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- 状态筛选 -->
+  <div class="card">
+    <h2>投递列表</h2>
+    <div class="filters">
+      <a href="/" class="{% if current_status == '' %}active{% endif %}">全部 ({{ counts.values()|sum }})</a>
+      {% for s in statuses %}
+        <a href="/?status={{ s }}" class="{% if current_status == s %}active{% endif %}">{{ s }} ({{ counts[s] }})</a>
+      {% endfor %}
+    </div>
+
+    {% if groups %}
+    <table>
+      <thead>
+        <tr>
+          <th>公司</th>
+          <th>岗位</th>
+          <th>平台</th>
+          <th>投递日期</th>
+          <th>状态</th>
+          <th>备注</th>
+          {% if not share_restricted %}<th>操作</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p, kids in groups %}
+        <tr class="row-parent">
+          <td>
+            {% if p.link %}
+              <a href="{{ p.link }}" target="_blank" title="打开原始链接"><strong>{{ p.company }}</strong></a>
+            {% else %}
+              <strong>{{ p.company }}</strong>
+            {% endif %}
+            {% if kids %}<span class="child-count">{{ kids|length }} 个岗位</span>{% endif %}
+          </td>
+          <td>{{ p.position }}</td>
+          <td>{{ p.platform }}</td>
+          <td>{% if not share_restricted %}<a href="/workspace?job={{ p.id }}" title="编辑投递和跟进日期">{{ p|application_date }}</a>{% else %}{{ p|application_date }}{% endif %}</td>
+          <td>
+            {% if share_restricted %}
+              <span class="badge badge-{{ p.status.value }}">{{ p.status.value }}</span>
+            {% else %}
+            <form action="/jobs/{{ p.id }}/status" method="post" style="display:inline;">
+              <select name="status" onchange="this.form.submit()" title="点击修改状态"
+                      class="status-select badge-{{ p.status.value }}">
+                {% for s in statuses %}
+                  <option value="{{ s }}" {% if s == p.status.value %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% endif %}
+          </td>
+          <td>{{ p.note }}</td>
+          {% if not share_restricted %}
+          <td>
+            <form action="/jobs/{{ p.id }}/delete" method="post"
+                  onsubmit="return confirm('确认删除这条投递{% if kids %}（含 {{ kids|length }} 个子岗位）{% endif %}？')">
+              <button type="submit" class="delete-btn">删除</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% for j in kids %}
+        <tr class="row-child">
+          <td class="child-company">↳ {% if j.company and j.company != p.company %}{{ j.company }}{% endif %}</td>
+          <td>
+            {% if j.link %}
+              <a href="{{ j.link }}" target="_blank">{{ j.position or '(岗位)' }}</a>
+            {% else %}
+              {{ j.position or '(岗位)' }}
+            {% endif %}
+          </td>
+          <td>{{ j.platform }}</td>
+          <td>{% if not share_restricted %}<a href="/workspace?job={{ j.id }}" title="编辑投递和跟进日期">{{ j|application_date }}</a>{% else %}{{ j|application_date }}{% endif %}</td>
+          <td>
+            {% if share_restricted %}
+              <span class="badge badge-{{ j.status.value }}">{{ j.status.value }}</span>
+            {% else %}
+            <form action="/jobs/{{ j.id }}/status" method="post" style="display:inline;">
+              <select name="status" onchange="this.form.submit()" title="点击修改状态"
+                      class="status-select badge-{{ j.status.value }}">
+                {% for s in statuses %}
+                  <option value="{{ s }}" {% if s == j.status.value %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% endif %}
+          </td>
+          <td>{{ j.note }}</td>
+          {% if not share_restricted %}
+          <td>
+            <form action="/jobs/{{ j.id }}/delete" method="post" onsubmit="return confirm('确认删除这个岗位记录？')">
+              <button type="submit" class="delete-btn">删除</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">暂无投递记录</div>
+    {% endif %}
+  </div>
+{% endblock %}

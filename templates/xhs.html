@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% block title %}小红书画板 · JobTrack{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><div><h1>小红书监控</h1><p>查看帖子、评论和面经，跟踪关注的博主。</p></div></div>
+  {% if not share_restricted %}
+  <!-- 爬虫控制台（FR-012）：登录管理 + 抓取任务提交 -->
+  <div class="card">
+    <h2>爬虫控制台</h2>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
+      <span id="xhs-login-badge" class="badge {% if login_account.authenticated %}badge-done{% else %}badge-pending{% endif %}">
+        {% if login_account.authenticated %}已登录{% elif login_account.error %}未登录{% else %}状态未知{% endif %}
+      </span>
+      <span id="xhs-login-name" style="font-size:13px;color:#647d92;">
+        {% if login_account.authenticated %}当前账号：{{ login_account.name }}{% endif %}
+      </span>
+      <button type="button" class="toggle-btn" onclick="xhsCheckLogin()">检查登录状态</button>
+      <button type="button" class="toggle-btn" onclick="xhsStartQr()">扫码登录 / 重新生成二维码</button>
+      <span style="font-size:12px;color:#b25e00;">⚠️ 仅用工具小号扫码，大号不参与爬虫</span>
+    </div>
+
+    <div id="xhs-qr-box" style="display:none;margin-bottom:14px;padding:14px;background:#f7fafd;border:1px solid #dce8f2;border-radius:8px;text-align:center;">
+      <img id="xhs-qr-img" src="" alt="登录二维码" style="width:220px;height:220px;border:1px solid #dce8f2;border-radius:8px;background:#fff;">
+      <div id="xhs-qr-msg" style="font-size:13px;color:#48627a;margin-top:8px;">等待二维码…</div>
+    </div>
+
+    <form method="post" action="/xhs/crawl" class="grid">
+      <div>
+        <label>关键词</label>
+        <input name="keyword" list="xhs-kw-list" placeholder="如：校招 面试经验" required maxlength="50">
+        <datalist id="xhs-kw-list">
+          {% for k in crawl_keywords %}<option value="{{ k }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div>
+        <label>抓取数量（上限 {{ crawl_max_limit }} 条）</label>
+        <input type="number" name="limit" value="{{ crawl_default_limit }}" min="1" max="{{ crawl_max_limit }}">
+      </div>
+      <div>
+        <label>排序</label>
+        <select name="sort">
+          <option value="popular">最热（按点赞）</option>
+          <option value="latest">最新发布</option>
+        </select>
+      </div>
+      <div>
+        <label>评论</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:#3d5468;">
+          <input type="checkbox" name="fetch_comments" value="1" checked style="width:auto;"> 同时抓取评论
+        </label>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button type="submit" style="width:100%;">提交抓取任务</button>
+      </div>
+    </form>
+    <div style="font-size:12px;color:#8fa6ba;margin-top:8px;">
+      任务进入队列后需要单独运行抓取 worker；本地启动.command 只启动网页服务。抓取工具、登录态及 AI 打标服务需要另行配置。
+    </div>
+  </div>
+
+  <!-- 抓取任务列表：页面每 5 秒自动刷新 -->
+  <div class="card" id="xhs-tasks-card" {% if not tasks %}style="display:none;"{% endif %}>
+    <h2>抓取任务</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>关键词</th><th>参数</th><th>状态</th><th>结果</th><th>提交时间</th><th></th></tr>
+      </thead>
+      <tbody id="xhs-task-body">
+        {% for t in tasks %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.keyword }}</td>
+          <td style="font-size:12px;">{{ t.limit }} 条 / {{ "最热" if t.sort == "popular" else "最新" }}{% if t.fetch_comments %} / 抓评论{% endif %}</td>
+          <td><span class="badge badge-{{ t.status }}">{{ task_status_labels.get(t.status, t.status) }}</span></td>
+          <td style="font-size:13px;">
+            帖子 {{ t.posts_added }} · 评论 {{ t.comments_added }}
+            {% if t.message %}<div style="font-size:12px;color:#8fa6ba;">{{ t.message }}</div>{% endif %}
+          </td>
+          <td style="font-size:12px;color:#8fa6ba;">{{ t.created_at|localtime }}</td>
+          <td>
+            {% if t.status != "running" %}
+            <form method="post" action="/xhs/tasks/{{ t.id }}/delete" onsubmit="return confirm('删除这条任务记录？');" style="margin:0;">
+              <button class="delete-btn" type="submit">删</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 博主监控（FR-015）：持续追踪秋招博主（首次抓历史帖，之后每日增量） -->
+  <div class="card" id="bloggers">
+    <h2>博主监控</h2>
+    {% if blogger_err %}
+    <div style="background:#fdf0e0;border:1px solid #f4d9b0;color:#b25e00;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:12px;">{{ blogger_err }}</div>
+    {% endif %}
+    <form method="post" action="/xhs/bloggers" class="grid">
+      <div>
+        <label>添加博主（小红书号 / 主页链接 / 昵称）</label>
+        <input name="identifier" placeholder="如：5521075000 或主页链接" required maxlength="300">
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button type="submit" style="width:100%;">添加监控</button>
+      </div>
+    </form>
+    {% if bloggers %}
+    <table style="margin-top:12px;">
+      <thead>
+        <tr><th>博主</th><th>小红书号</th><th>帖子</th><th>上次同步</th><th>状态</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for b in bloggers %}
+        <tr>
+          <td><a href="/xhs?blogger={{ b.user_id }}" style="color:#1668a8;text-decoration:none;font-weight:600;">{{ b.nickname or '(待首次同步获取)' }}</a></td>
+          <td>{{ b.red_id or '—' }}</td>
+          <td>{{ blogger_counts.get(b.user_id, 0) }}</td>
+          <td style="font-size:12px;color:#8fa6ba;">{{ b.last_sync_at|localtime if b.last_sync_at else '尚未同步' }}</td>
+          <td style="font-size:12px;">
+            {% if not b.enabled %}<span class="badge badge-pending">已暂停</span>
+            {% elif b.last_error %}<span class="badge badge-failed">异常</span><div style="color:#b25e00;">{{ b.last_error }}</div>
+            {% else %}<span class="badge badge-done">已启用配置</span>{% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <form method="post" action="/xhs/bloggers/{{ b.id }}/toggle" style="display:inline;margin:0;">
+              <button class="toggle-btn" type="submit">{{ '启用' if not b.enabled else '暂停' }}</button>
+            </form>
+            <form method="post" action="/xhs/bloggers/{{ b.id }}/delete" onsubmit="return confirm('删除该博主监控？（已抓到的帖子保留）');" style="display:inline;margin:0;">
+              <button class="delete-btn" type="submit">删</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+      <button type="button" class="toggle-btn" id="xhs-blogger-sync-btn" onclick="xhsSyncBloggers()">立即同步博主</button>
+      <span id="xhs-blogger-sync-msg" style="font-size:12px;color:#8fa6ba;"></span>
+    </div>
+    {% else %}
+    <div class="empty" style="margin-top:12px;">还没有监控的博主——填入小红书号或主页链接即可开始（首次同步抓取全部历史帖子）。</div>
+    {% endif %}
+    <div style="font-size:12px;color:#8fa6ba;margin-top:8px;">
+      添加博主只保存监控配置。可使用「立即同步博主」手动执行；每日同步及 AI 打标需要单独配置并运行后台服务，不抓评论。
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 标签筛选：顶部按大类分组（左列固定大类名），标签可多选 -->
+  <div class="card">
+    <h2>小红书画板 · 秋招社区</h2>
+    <div style="display:flex;gap:8px;margin-bottom:6px;align-items:baseline;">
+      <span style="flex:0 0 42px;font-size:12px;color:#8fa6ba;">筛选</span>
+      <div class="filters" style="flex:1;margin-bottom:0;">
+        <a href="/xhs" class="{% if not selected and not blogger_filter %}active{% endif %}">全部 ({{ posts|length }})</a>
+        {% if blogger_filter %}<span style="font-size:12px;color:#0066b8;">只看该博主的帖子 <a href="/xhs" style="color:#0066b8;">清除</a></span>{% endif %}
+        {% if not selected and not blogger_filter %}<span style="font-size:12px;color:#8fa6ba;">点击标签可多选筛选（再点一次取消）</span>{% endif %}
+      </div>
+    </div>
+    {% for cat, items in tags_by_cat.items() %}
+    <div style="display:flex;gap:8px;margin-bottom:6px;align-items:baseline;">
+      <span style="flex:0 0 42px;font-size:12px;color:#8fa6ba;">{{ cat_labels.get(cat, cat) }}</span>
+      <div class="filters" style="flex:1;margin-bottom:0;">
+        {% for it in items %}
+          <a href="{{ it.href }}" class="tag-{{ cat }}{% if it.active %} tag-active{% endif %}">{{ it.name }} ({{ it.count }})</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if not tags_by_cat and posts %}
+      <div class="empty">暂无标签，抓取后由 AI 自动打标</div>
+    {% endif %}
+  </div>
+
+  <!-- 帖子列表 -->
+  {% if posts %}
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      {% for p in posts %}
+      <div class="card" style="margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <a href="{{ p.link }}" target="_blank" style="color:#1f2329;font-weight:600;text-decoration:none;">{{ p.title or '(无标题)' }}</a>
+            <div style="color:#9ca3af;font-size:12px;margin-top:4px;">
+              @{{ p.author }} · {{ p.keyword }} · 👍{{ p.like_count }} · 💬{{ p.comment_count }}{% if p.blogger_user_id %} · <a href="/xhs?blogger={{ p.blogger_user_id }}" style="color:#0066b8;font-weight:600;text-decoration:none;">博主帖</a>{% endif %}
+            </div>
+          </div>
+          <span class="badge badge-{{ p.label_status }}">{{ p.label_status }}</span>
+        </div>
+        {% if p.content %}
+        <div style="color:#4b5563;font-size:13px;margin-top:8px;white-space:pre-wrap;max-height:300px;overflow-y:auto;">{{ p.content }}</div>
+        {% endif %}
+        {% if p.tags_map %}
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          {% for cat, vals in p.tags_map.items() %}{% for v in vals %}
+            <a href="/xhs?tag={{ v|urlencode }}" class="badge tag-{{ cat }}" style="text-decoration:none;">{{ cat_labels.get(cat, cat) }} · {{ v }}</a>
+          {% endfor %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if p.summary %}
+        <div style="margin-top:10px;background:#e5f1fb;border:1px solid #cce4f7;padding:8px 10px;border-radius:6px;font-size:13px;color:#0066b8;">AI 摘要：{{ p.summary }}</div>
+        {% endif %}
+        {% if p.comments %}
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:13px;color:#1668a8;font-weight:600;">评论 ({{ p.comments|length }})</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;">
+            {% for c in p.comments %}
+            <div style="background:#f7fafd;border-radius:6px;padding:8px 10px;font-size:13px;">
+              <span style="color:#48627a;font-weight:600;">{{ c.author }}</span>
+              <span style="color:#9ca3af;font-size:12px;">赞 {{ c.like_count }}{% if c.is_sub %} · 回复{% endif %}</span>
+              <div style="margin-top:2px;white-space:pre-wrap;color:#3d5468;">{{ c.content }}</div>
+              {% if c.tags_map %}
+              <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">
+                {% for cat, vals in c.tags_map.items() %}{% for v in vals %}
+                  <a href="/xhs?tag={{ v|urlencode }}" class="badge tag-{{ cat }}" style="text-decoration:none;font-size:11px;padding:1px 8px;">{{ v }}</a>
+                {% endfor %}{% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="empty">
+        {% if selected %}
+          <p>没有同时匹配所选标签的帖子。</p>
+          <p style="font-size:13px;color:#9ca3af;margin-top:8px;">试试减少筛选条件，或点上方"全部"清除筛选。</p>
+        {% else %}
+          <p>还没有抓取到小红书帖子。</p>
+          {% if share_restricted %}
+          <p style="font-size:13px;color:#9ca3af;margin-top:8px;">数据由站点管理员抓取更新，稍后再来看看。</p>
+          {% else %}
+          <p style="font-size:13px;color:#9ca3af;margin-top:8px;">去上方「爬虫控制台」扫码登录并提交抓取任务，帖子抓取后由 AI 自动打标签。</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+{% if not share_restricted %}
+<script>
+(function () {
+  var badge = document.getElementById('xhs-login-badge');
+  var nameEl = document.getElementById('xhs-login-name');
+  var qrBox = document.getElementById('xhs-qr-box');
+  var qrImg = document.getElementById('xhs-qr-img');
+  var qrMsg = document.getElementById('xhs-qr-msg');
+  var loginTimer = null;
+
+  function setBadge(text, cls) { badge.textContent = text; badge.className = 'badge ' + cls; }
+  function stopPolling() { if (loginTimer) { clearInterval(loginTimer); loginTimer = null; } }
+
+  window.xhsCheckLogin = function () {
+    setBadge('检查中…', 'badge-pending');
+    fetch('/xhs/login/status').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.authenticated) {
+        setBadge('已登录', 'badge-done');
+        var extra = d.cookie_saved_at ? '（登录态保存于 ' + new Date(d.cookie_saved_at * 1000).toLocaleString() + '）' : '';
+        nameEl.textContent = '当前账号：' + (d.name || '未知') + extra;
+      } else {
+        setBadge('未登录', 'badge-failed');
+        nameEl.textContent = d.error || '需要扫码登录';
+      }
+    }).catch(function () { setBadge('检查失败', 'badge-failed'); });
+  };
+
+  function pollLogin() {
+    fetch('/xhs/login/state').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.qr_mtime) { qrImg.src = '/xhs/login/qr.png?t=' + d.qr_mtime; }
+      qrMsg.textContent = d.message || '等待扫码…';
+      if (d.state === 'ok') {
+        stopPolling();
+        qrBox.style.display = 'none';
+        setBadge('已登录', 'badge-done');
+        window.xhsCheckLogin();
+      } else if (d.state === 'failed') {
+        stopPolling();
+        setBadge('未登录', 'badge-failed');
+        nameEl.textContent = d.message || '登录失败';
+      } else if (!d.running && d.updated_at && (Date.now() / 1000 - d.updated_at) > 15) {
+        stopPolling();
+        qrMsg.textContent = '登录进程已结束，请点「扫码登录」重新生成二维码';
+      }
+    }).catch(function () {});
+  }
+
+  window.xhsStartQr = function () {
+    fetch('/xhs/login/start', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (d) {
+      qrBox.style.display = 'block';
+      if (!d.started) { qrMsg.textContent = d.message || '无法启动登录进程'; return; }
+      qrMsg.textContent = '正在生成二维码…';
+      stopPolling();
+      pollLogin();
+      loginTimer = setInterval(pollLogin, 2000);
+    });
+  };
+
+  // ---- 任务列表轮询（每 5 秒刷新） ----
+  var taskBody = document.getElementById('xhs-task-body');
+  var taskCard = document.getElementById('xhs-tasks-card');
+  var labels = { pending: '排队中', running: '进行中', done: '完成', failed: '失败', canceled: '已取消' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function refreshTasks() {
+    if (!taskBody) { return; }
+    fetch('/xhs/tasks.json').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.tasks && d.tasks.length) { taskCard.style.display = 'block'; }
+      else if (taskCard) { taskCard.style.display = 'none'; }
+      taskBody.innerHTML = (d.tasks || []).map(function (t) {
+        var params = t.limit + ' 条 / ' + (t.sort === 'popular' ? '最热' : '最新') + (t.fetch_comments ? ' / 抓评论' : '');
+        var cls = ['pending', 'running', 'done', 'failed', 'canceled'].indexOf(t.status) >= 0 ? t.status : 'pending';
+        var msg = t.message ? '<div style="font-size:12px;color:#8fa6ba;">' + esc(t.message) + '</div>' : '';
+        var del = t.status === 'running' ? '' :
+          '<form method="post" action="/xhs/tasks/' + t.id + '/delete" onsubmit="return confirm(\'删除这条任务记录？\');" style="margin:0;">' +
+          '<button class="delete-btn" type="submit">删</button></form>';
+        return '<tr><td>' + t.id + '</td><td>' + esc(t.keyword) + '</td>' +
+          '<td style="font-size:12px;">' + params + '</td>' +
+          '<td><span class="badge badge-' + cls + '">' + (labels[t.status] || esc(t.status)) + '</span></td>' +
+          '<td style="font-size:13px;">帖子 ' + t.posts_added + ' · 评论 ' + t.comments_added + msg + '</td>' +
+          '<td style="font-size:12px;color:#8fa6ba;">' + esc(t.created_at) + '</td>' +
+          '<td>' + del + '</td></tr>';
+      }).join('');
+    }).catch(function () {});
+  }
+
+  // ---- 博主同步（FR-015） ----
+  var bloggerBtn = document.getElementById('xhs-blogger-sync-btn');
+  var bloggerMsg = document.getElementById('xhs-blogger-sync-msg');
+  var bloggerTimer = null;
+  var bloggerWasRunning = false;
+
+  function pollBloggerSync() {
+    fetch('/xhs/bloggers/sync/state').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.running) {
+        bloggerWasRunning = true;
+        if (bloggerBtn) { bloggerBtn.disabled = true; }
+        if (bloggerMsg) { bloggerMsg.textContent = '同步中…完成后页面自动刷新'; }
+        if (!bloggerTimer) { bloggerTimer = setInterval(pollBloggerSync, 3000); }
+      } else {
+        if (bloggerTimer) { clearInterval(bloggerTimer); bloggerTimer = null; }
+        if (bloggerBtn) { bloggerBtn.disabled = false; }
+        if (bloggerWasRunning) {
+          if (bloggerMsg) { bloggerMsg.textContent = '同步完成，正在刷新…'; }
+          setTimeout(function () { window.location.reload(); }, 800);
+        }
+      }
+    }).catch(function () {});
+  }
+
+  window.xhsSyncBloggers = function () {
+    if (bloggerMsg) { bloggerMsg.textContent = '正在启动同步…'; }
+    fetch('/xhs/bloggers/sync', { method: 'POST' }).then(function () {
+      pollBloggerSync();
+    }).catch(function () { if (bloggerMsg) { bloggerMsg.textContent = '启动失败'; } });
+  };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    refreshTasks();
+    setInterval(refreshTasks, 5000);
+    pollBloggerSync();
+    fetch('/xhs/login/state').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.running || ['waiting', 'scanned', 'confirmed'].indexOf(d.state) >= 0) {
+        qrBox.style.display = 'block';
+        pollLogin();
+        loginTimer = setInterval(pollLogin, 2000);
+      }
+    }).catch(function () {});
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

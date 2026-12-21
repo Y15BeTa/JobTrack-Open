@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}AI 日报 · JobTrack{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><div><h1>经验日报</h1></div></div>
+  <div class="card">
+    <h2>AI 汇总日报</h2>
+    {% if report %}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:14px;color:#6b7280;">
+          {{ report.period_start }} ~ {{ report.period_end }} · 引用 {{ report.source_count }} 条帖子
+        </div>
+        <span class="badge badge-已投">{% if report.is_ai_generated %}AI 生成{% else %}人工{% endif %}</span>
+      </div>
+      <div style="margin-top:14px;line-height:1.8;white-space:pre-wrap;">{{ report.content }}</div>
+      <div style="margin-top:14px;font-size:12px;color:#9ca3af;">本日报由 AI 自动汇总生成，仅供参考，具体信息以官方为准。</div>
+    {% else %}
+      <div class="empty">
+        <p>还没有生成日报。</p>
+        <p style="font-size:13px;color:#9ca3af;margin-top:8px;">日报由 AI 汇总一段时间内的小红书讨论生成，可配置每日/每周定时推送。</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>推送设置</h2>
+    <div style="font-size:13px;color:#4b5563;line-height:1.8;">
+      <p>日报可通过邮件定时推送到你的 Gmail（在 config 中配置 SMTP）。</p>
+      <p>当前配置：未启用 SMTP（待配置 api key 与邮箱授权码）。</p>
+    </div>
+  </div>
+{% endblock %}

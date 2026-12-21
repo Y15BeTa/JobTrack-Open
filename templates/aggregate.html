@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}汇总招聘 · JobTrack{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><div><h1>发现岗位</h1><p>从飞书和牛客收集线索，申请前请核对原公告。</p></div></div>
+  <!-- 渠道状态 -->
+  <div class="card">
+    <h2>渠道状态</h2>
+    <div class="filters" style="margin-bottom:8px;align-items:center;">
+      {% for c in channels %}
+        <span class="badge {% if c.enabled %}badge-done{% else %}badge-pending{% endif %}">{{ c.name }}{% if c.enabled %} · 已启用{% else %} · 未启用{% endif %}</span>
+      {% endfor %}
+      {% if not share_restricted %}
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        {% if channels and channels[0].enabled %}
+        <form method="post" action="/aggregate/sync"
+              onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='同步中…';">
+          <button type="submit" class="toggle-btn">手动同步飞书</button>
+        </form>
+        {% endif %}
+        {% if nowcoder_enabled %}
+        <form method="post" action="/aggregate/sync-nowcoder"
+              onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='同步中…';">
+          <button type="submit" class="toggle-btn">手动同步牛客</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div style="font-size:13px;color:var(--muted);">
+      按收录日期查看新公告。多地招聘请在申请前确认实际工作地点，渠道已启用仅表示已配置。
+    </div>
+    {% if 'sync_ok' in request.query_params %}
+      <div class="flash-ok">飞书同步完成：匹配 {{ request.query_params.get('sync_match', '-') }} 条，处理 {{ request.query_params.get('sync_ok') }} 条，新增 {{ request.query_params.get('new',0) }} 条，变更 {{ request.query_params.get('changed',0) }} 条，未变 {{ request.query_params.get('unchanged',0) }} 条。</div>
+    {% elif 'sync_err' in request.query_params %}
+      <div class="flash-err">同步失败：{{ request.query_params.get('sync_err') }}（匿名会话可能过期，可稍后重试或刷新匿名会话）</div>
+    {% endif %}
+    {% if 'nc_ok' in request.query_params %}
+      <div class="flash-ok">牛客同步完成：匹配 {{ request.query_params.get('nc_match', '-') }} 条，导入/更新 {{ request.query_params.get('nc_ok') }} 条。</div>
+    {% elif 'nc_err' in request.query_params %}
+      <div class="flash-err">牛客同步失败：{{ request.query_params.get('nc_err') }}</div>
+    {% endif %}
+  </div>
+
+  <!-- 汇总列表 -->
+  <div class="card">
+    <h2>招聘汇总大表 · {{ total }} 条</h2>
+    <div class="filters" style="margin-bottom:12px;">
+      {% for s in source_links %}
+        <a href="{{ s.href }}" class="{% if s.active %}active{% endif %}">{{ s.label }}</a>
+      {% endfor %}
+      <form method="get" action="/aggregate"
+            style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;">
+        {% if current_source %}<input type="hidden" name="source" value="{{ current_source }}">{% endif %}
+        {% if local %}
+        <select name="pool" aria-label="收集状态" onchange="this.form.submit()" style="width:auto">
+          <option value="">全部线索</option><option value="new" {{ 'selected' if pool=='new' }}>未收集</option><option value="saved" {{ 'selected' if pool=='saved' }}>已收集</option>
+        </select>
+        {% endif %}
+        <label>工作地点 <input name="city" value="{{ city }}" placeholder="填写城市或远程"></label>
+        <label>收录自 <input type="date" name="since" value="{{ since }}" style="width:auto"></label>
+        <a href="/aggregate">清空筛选</a>
+        <select name="biz_type" onchange="this.form.submit()" style="width:auto;">
+          <option value="">企业类型：全部</option>
+          {% for v, n in biz_counts.items() %}
+            <option value="{{ v }}" {% if biz_type == v %}selected{% endif %}>{{ v }} ({{ n }})</option>
+          {% endfor %}
+        </select>
+        <select name="industry" onchange="this.form.submit()" style="width:auto;max-width:230px;">
+          <option value="">行业：全部</option>
+          {% for v, n in industry_counts.items() %}
+            <option value="{{ v }}" {% if industry == v %}selected{% endif %}>{{ v }} ({{ n }})</option>
+          {% endfor %}
+        </select>
+        <select name="sort" onchange="this.form.submit()" style="width:auto;">
+          <option value="desc" {% if sort != 'asc' %}selected{% endif %}>时间：降序</option>
+          <option value="asc" {% if sort == 'asc' %}selected{% endif %}>时间：升序</option>
+        </select>
+        <input name="q" value="{{ q }}" placeholder="搜索机构 / 岗位 / 行业" style="width:190px;">
+        <button type="submit" style="padding:10px 16px;">搜索</button>
+        <a href="{{ export_url }}" class="btn-link" style="margin-left:auto;">导出 CSV</a>
+      </form>
+    </div>
+
+    {% if rows %}
+    <table class="table-fixed">
+      <colgroup>
+        <col style="width:14%">
+        <col style="width:{{ 26 if local else 38 }}%">
+        <col style="width:10%">
+        <col style="width:17%">
+        <col style="width:8%">
+        <col style="width:13%">{% if local %}<col style="width:12%">{% endif %}
+      </colgroup>
+      <thead>
+        <tr>
+          <th>机构 / 地点</th>
+          <th>岗位 / 项目</th>
+          <th>企业类型</th>
+          <th>行业类别</th>
+          <th>来源</th>
+          <th>来源更新 / 收录</th>{% if local %}<th>我的机会</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr title="{{ r.note }}">
+          <td><strong>{{ r.company }}</strong><div class="quiet" style="font-size:12px">{{ r.city or '地点待核实' }}</div></td>
+          <td>
+            <span class="clamp-3" title="{{ r.position }}">
+              {% if r.link.lower().startswith(('http://','https://')) %}<a href="{{ r.link }}" target="_blank" rel="noopener noreferrer">{{ r.position }}</a>{% else %}{{ r.position }}{% endif %}
+            </span>
+            <small style="color:var(--muted)">{{ r.fields.batch }} {{ r.fields.cohort }} {{ r.fields.education }} {% if r.fields.deadline %} · 截止 {{ r.fields.deadline }}{% endif %}</small>
+          </td>
+          <td class="nowrap">
+            {% if r.biz_display %}
+              <span class="badge {{ r.biz_class }}">{{ r.biz_display }}</span>
+            {% endif %}
+          </td>
+          <td style="white-space:normal;" title="{{ r.industry }}">
+            {% for t in r.industry_tokens %}<span class="badge badge-industry" style="font-size:11px;padding:2px 8px;margin:1px 3px 1px 0;">{{ t }}</span>{% endfor %}
+          </td>
+          <td class="nowrap">
+            {% for s in r.sources_list %}<span class="badge badge-已投" style="margin-right:3px;">{{ s }}</span>{% endfor %}
+          </td>
+          <td class="nowrap" style="color:var(--muted);font-size:12px;"
+              title="{{ r.time_title }}">{{ r.time_display }}</td>
+          {% if local %}<td>
+            {% if r.saved %}<a href="/workspace?job={{ r.saved.id }}">{{ '已归档' if r.saved.data.archived else r.saved.data.status }} · 查看</a>
+            {% else %}<button class="toggle-btn" data-collect="{{ r.id }}" data-key="{{ r.collect_key }}">＋ 收集</button>{% if r.related %}
+              <details><summary style="cursor:pointer;font-size:12px">同链接 {{ r.related|length }} 条</summary>
+              {% for id, company, role, status in r.related %}<div><a href="/workspace?job={{ id }}">{{ company }} · {{ role }}（{{ status }}）</a></div>{% endfor %}</details>
+            {% endif %}{% endif %}
+          </td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pager">
+      <span>共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页（每页 100 条）</span>
+      {% if prev_url %}<a href="{{ prev_url }}">上一页</a>{% endif %}
+      {% for p in page_links %}<a href="{{ p.url }}" class="{% if p.active %}active{% endif %}">{{ p.n }}</a>{% endfor %}
+      {% if next_url %}<a href="{{ next_url }}">下一页</a>{% endif %}
+    </div>
+    {% else %}
+      <div class="empty">
+        <p>没有符合当前条件的招聘信息。</p>
+        <p style="font-size:13px;margin-top:8px;"><a href="/aggregate">查看所有公告</a></p>
+      </div>
+    {% endif %}
+  </div>
+{% if local %}
+<script>
+document.querySelectorAll('[data-collect]').forEach(button=>button.onclick=async()=>{
+  button.disabled=true;
+  try {
+    const response=await fetch('/api/workspace/collect/'+button.dataset.collect+'?key='+encodeURIComponent(button.dataset.key),{
+      method:'POST',headers:{'X-JobTrack-Request':'workspace'}});
+    const row=await response.json();
+    if(!response.ok) throw Error(row.detail||'收集失败');
+    const link=document.createElement('a');
+    link.href='/workspace?job='+row.id;
+    link.textContent=(row.data.archived?'已归档':row.data.status)+' · 查看';
+    button.replaceWith(link);
+  } catch(error){button.disabled=false;button.textContent='重试收集';alert(error.message)}
+});
+</script>
+{% endif %}
+{% endblock %}

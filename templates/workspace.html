@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}机会工作台 · JobTrack{% endblock %}
+{% block page_styles %}
+  <style>
+    button,input,select,textarea{font:inherit}
+    button,a,input,select,textarea{outline-offset:3px}
+    button{cursor:pointer}
+    button{border:1px solid var(--border);border-radius:7px;background:white;color:var(--text);padding:8px 13px}
+    button:hover{background:var(--hover)}
+    .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .primary:hover{background:var(--accent-dark)}
+    .quiet{color:var(--muted);font-size:12px}
+    h2{font-size:18px;margin:0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:12px;margin-bottom:20px}
+    .stat{background:#fff;border:1px solid var(--border);border-radius:10px;padding:15px 18px}
+    .stat strong{display:block;font-size:25px;line-height:1.3;font-weight:600}
+    .stat span{font-size:12px;color:var(--muted)}
+    .toolbar{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+    .control{display:grid;gap:5px;min-width:120px;max-width:240px}
+    .control.search{flex:1;max-width:400px;min-width:190px}
+    .control label{font-size:12px;color:var(--muted)}
+    input,select,textarea{padding:8px 10px;border:1px solid var(--border-strong);border-radius:6px;background:white;color:var(--text);min-width:0;width:100%}
+    textarea{resize:vertical;min-height:85px}
+    .table-wrap{overflow:auto;background:#fff;border:1px solid var(--border);border-radius:10px}
+    table{width:100%;border-collapse:collapse;min-width:850px}
+    th{text-align:left;color:var(--title);font-weight:600;font-size:13px;background:var(--accent-soft);white-space:nowrap}
+    th,td{padding:15px 17px;border-bottom:1px solid var(--border);vertical-align:top}
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:var(--hover)}
+    td:nth-child(1){min-width:220px;width:27%}
+    td:nth-child(2){min-width:180px;width:26%}
+    .record-title{font-weight:600;font-size:14px;line-height:1.65}
+    .sub{font-size:12px;color:var(--muted);margin-top:5px}
+    .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+    .badge{display:inline-block;background:#eef5fc;border-radius:4px;color:#476483;padding:2px 7px;font-size:11px;white-space:nowrap}
+    .status{color:var(--accent-dark);background:var(--accent-soft)}
+    .warn{background:#faf0dd;color:#8a672b}
+    .success{background:var(--accent-soft);color:var(--accent-dark)}
+    .row-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:12px}
+    .edit{padding:5px 11px;font-size:12px;white-space:nowrap}
+    .empty{padding:65px 20px;text-align:center;color:var(--muted)}
+    .result-line{display:flex;justify-content:space-between;margin:13px 2px;font-size:12px;color:var(--muted)}
+    .check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer}
+    .check input{width:auto}
+    .intro{background:var(--accent-soft);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--title);margin-bottom:18px}
+    .taxonomy{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+    .taxonomy section{background:white;border:1px solid var(--border);border-radius:9px;padding:16px}
+    .taxonomy h3{font-size:14px;margin:0 0 8px}
+    .taxonomy textarea{min-height:170px;font-size:13px}
+    .status-flow{display:flex;gap:7px;flex-wrap:wrap}
+    .footer{font-size:12px;color:var(--muted);margin-top:18px}
+    dialog{padding:0;border:1px solid var(--border);border-radius:13px;box-shadow:0 22px 80px #183e5433;width:min(820px,94vw);max-height:90vh;background:var(--bg);color:var(--text)}
+    dialog::backdrop{background:#15334455}
+    #editor-form{display:flex;flex-direction:column;max-height:89vh}
+    .dialog-head{padding:20px 25px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:15px}
+    .dialog-body{padding:16px 25px;overflow:auto}
+    .dialog-foot{padding:15px 25px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;background:white}
+    .dialog-foot .actions{align-items:center}
+    dialog details{margin-bottom:13px;border:1px solid var(--border);border-radius:8px;background:#fff}
+    dialog summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:13px}
+    .form-grid{padding:4px 16px 17px;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .form-field{display:grid;gap:5px;align-content:start}
+    .form-field label{font-size:12px;color:var(--muted)}
+    .wide{grid-column:1/-1}
+    .form-field select[multiple]{height:115px}
+    .error{background:#fae9e7;color:#943b35;border-radius:6px;padding:9px 12px;font-size:13px;display:none;white-space:pre-wrap}
+    .error.show{display:block}
+    #message{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--title);color:white;border-radius:8px;box-shadow:0 5px 30px #0002;display:none;z-index:5}
+    #message.show{display:block}
+    #history-box{font-size:12px;margin-top:12px;white-space:pre-wrap;color:var(--muted)}
+    .saved{color:var(--accent-dark)}
+    .fatal{background:#fbeae7;color:#943b35;padding:25px;border-radius:10px}
+    .table-wrap a{white-space:nowrap}
+    .scope{padding:10px 15px;margin-bottom:12px;background:var(--accent-soft);border-radius:7px}
+    .relation{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;font-size:12px}
+    .intro p{margin:4px 0}
+    .intro a{margin-right:12px}
+    @media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:650px){.page-heading{align-items:start;flex-direction:column}
+    .form-grid{grid-template-columns:1fr}
+    .form-field{grid-column:1}
+    .dialog-head,.dialog-foot,.dialog-body{padding:15px}
+    .toolbar{gap:9px}
+    .control{flex:1;min-width:130px}
+    .stats{gap:9px}
+    }
+    .stats[hidden]{display:none}
+    .stat{text-align:left;display:flex;align-items:center;gap:12px;padding:12px 16px}
+    .stat[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+    .stat[aria-pressed=true] strong{color:var(--accent-dark)}
+    .short{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+    .job-summary{padding:4px 0 12px;overflow-wrap:anywhere}
+    .urgent{font-size:13px;color:#ad451e;font-weight:600}
+    .jobs-table{table-layout:fixed;min-width:750px}
+    .jobs-table td,.jobs-table th{min-width:0;padding:10px 12px;vertical-align:middle}
+    .jobs-table th:nth-child(1){width:29%}
+    .jobs-table th:nth-child(2){width:19%}
+    .jobs-table th:nth-child(3){width:18%}
+    .jobs-table th:nth-child(4){width:24%}
+    .jobs-table th:last-child{width:10%}
+    .jobs-table td button{padding:6px 10px}
+    .jobs-table .badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .jobs-table .badges{max-height:52px;overflow:hidden}
+    .jobs-table tr:hover{background:var(--hover)}
+    .jobs-table tbody tr.job-row{cursor:pointer}
+    .jobs-table tbody tr.job-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+    #job-detail-dialog{width:min(1000px,94vw);max-height:88vh;padding:0}
+    #job-detail-dialog .dialog-head h2{font-size:16px;overflow-wrap:anywhere}
+    .job-detail-pop{display:flex;flex-direction:column;max-height:88vh}
+    .job-detail-pop .dialog-body{overflow:auto;padding:14px 25px 20px}
+    .job-detail{border:1px solid var(--border);border-radius:8px;background:#fff;padding:12px 16px}
+    .job-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px}
+    .job-detail-field .k{font-size:11px;color:var(--muted)}
+    .job-detail-field .v{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .job-detail h4{margin:12px 0 6px;font-size:13px}
+    .job-detail-rounds{border-top:1px solid var(--border);margin-top:12px;padding-top:4px}
+    .job-detail .round-row{border-bottom:1px solid var(--border)}
+    .toolbar .control{min-width:110px}
+    .toolbar .control.search{min-width:190px}
+    .toolbar select{max-width:176px}
+    #date-help{margin:8px 0}
+    #date-help:empty{display:none}
+    .dialog-body details{margin-top:12px}
+    .form-field input[type=checkbox]{width:18px;height:18px}
+    .table-wrap .sub{overflow-wrap:anywhere}
+    #rounds-section{margin-top:20px;padding-top:14px;border-top:1px solid #cbd5e1}
+    .rounds-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+    .rounds-head h3{margin:0}
+    .round-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #e2e8f0}
+    .round-row .round-text{flex:1 1 220px}
+    .round-row button{padding:4px 8px;font-size:12px}
+    #round-form{margin-top:8px;padding:10px;background:#f8fafc;border-radius:8px}
+    @media(max-width:700px){.stat{padding:9px;gap:6px}
+    .stat strong{font-size:20px}
+    .toolbar select{max-width:100%}
+    }
+  </style>
+{% endblock %}
+{% block content %}
+  <div class="page-heading"><div><h1 id="page-title">机会工作台</h1><p id="page-subtitle">正在读取本地数据库…</p></div><div class="actions"><button id="refresh">刷新</button><button id="export">导出 JSON</button><button id="backup">完整备份</button><button class="primary" id="add">＋ 新增机会</button></div></div><div id="stats" class="stats"></div><div id="page"></div><div class="footer" id="footer">数据保存在本机 SQLite。更改保存后才生效；记录更新时间与招聘核验日期分开。</div>
+{% endblock %}
+{% block after_main %}
+<dialog id="editor"><form id="editor-form"><div class="dialog-head"><div><h2 id="editor-title">新增机会</h2><div class="quiet" id="record-meta"></div></div><button type="button" id="close-editor" aria-label="关闭编辑">关闭</button></div><div class="dialog-body"><div class="error" id="form-error" role="alert"></div><div id="form-fields"></div><div id="history-box"></div><div id="rounds-section" hidden><div class="rounds-head"><h3>流程记录</h3><button type="button" id="round-add">＋ 添加流程记录</button></div><div class="quiet">按次记录，不改整条机会的投递状态。例：2026-10-29 笔试 → 未参加（仅本次）；以后有新邀请再追加。</div><div id="round-list"></div><div id="round-form" hidden><div class="form-grid"><div class="form-field"><label for="round-date">日期</label><input id="round-date" type="date"></div><div class="form-field"><label for="round-stage">环节</label><select id="round-stage"></select></div><div class="form-field"><label for="round-result">结果</label><select id="round-result"></select></div><div class="form-field"><label for="round-source">来源</label><input id="round-source" type="text" placeholder="用户确认 / Gmail / 官网"></div><div class="form-field wide"><label for="round-note">备注</label><input id="round-note" type="text"></div></div><div class="actions"><button type="button" id="round-save">保存这条流程记录</button><button type="button" id="round-cancel">取消</button></div></div></div></div><div class="dialog-foot"><button type="button" id="history">查看修改记录</button><div class="actions"><span class="quiet" id="save-state"></span><button type="button" id="cancel">取消</button><button type="submit" class="primary" id="save">保存到本机</button></div></div></form></dialog><div id="message" role="status"></div>
+<dialog id="job-detail-dialog" aria-labelledby="job-detail-title"><div class="job-detail-pop"><div class="dialog-head"><h2 id="job-detail-title">机会详情</h2><button type="button" id="close-job-detail" aria-label="关闭详情">关闭</button></div><div class="dialog-body" id="job-detail-body"></div></div></dialog>
+<script src="/static/opportunities.js?v=20261215g"></script>
+<script>
+'use strict';
+let db, entity='jobs', editing=null, dirty=false, filters={}, toastTimer;
+const names={jobs:'我的机会',companies:'公司与机构',sources:'公共信息渠道',taxonomy:'分类与状态'};
+function currentTab(){return Object.hasOwn(names,location.hash.slice(1)) ? location.hash.slice(1) : 'jobs'}
+entity=currentTab();
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const splitTags=value=>[...new Set(String(value||'').split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean))];
+function toast(message){$('message').textContent=message;$('message').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('message').classList.remove('show'),4500)}
+async function api(path,body){const r=await fetch(path,{method:body===undefined?'GET':'POST',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json','X-JobTrack-Request':'workspace'},body:body===undefined?undefined:JSON.stringify(body)});const value=await r.json();if(!r.ok)throw new Error(typeof value.detail==='string'?value.detail:JSON.stringify(value.detail||value));return value}
+const navigation = document.querySelector('.site-nav');
+function renderNav(){
+  for(const link of navigation.querySelectorAll('[data-tab]')){
+    if(link.dataset.tab===entity){
+      link.setAttribute('aria-current','page');
+      if(link.closest('.site-links'))link.scrollIntoView({inline:'nearest',block:'nearest'});
+    }else link.removeAttribute('aria-current');
+  }
+  $('page-title').textContent=names[entity];
+  document.title=names[entity]+' · JobTrack';
+}
+async function reload(){db=await api('/api/workspace/data');renderPage()}
+function navigate(tab,nextFilters={},fromHistory=false){
+  if(dirty&&!confirm('离开会放弃尚未保存的修改，继续？')){
+    if(fromHistory)history.pushState(null,'','#'+entity);
+    return;
+  }
+  if($('editor').open)$('editor').close();
+  dirty=false;
+  if(!fromHistory && tab!==currentTab())history.pushState(null,'','#'+tab);
+  entity=tab;
+  filters=nextFilters;
+  renderNav();
+  if(db)renderPage();
+  if(!fromHistory)window.scrollTo(0,0);
+}
+navigation.addEventListener('click',event=>{
+  const link=event.target.closest('a[data-tab]');
+  if(!link || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+  event.preventDefault();
+  if(link.dataset.tab!==entity)navigate(link.dataset.tab);
+  else window.scrollTo(0,0);
+});
+window.addEventListener('hashchange',()=>{
+  if(currentTab()!==entity)navigate(currentTab(),{},true);
+});
+renderNav();
+function companyJobs(company){return db.jobs.filter(r=>!r.data.archived&&(r.data.company_id?r.data.company_id===company.id:r.data.company===company.data.name))}
+function sourceJobs(source){return db.jobs.filter(r=>!r.data.archived&&(r.data.source_ids||[]).includes(source.id))}
+function firm(d){return db.companies.find(r=>r.id===d.company_id)||db.companies.find(r=>r.data.name===d.company)}
+function tagsFor(d){const c=entity==='jobs'?(firm(d)?.data||{}):d;const result=[...(c.tags||[]),...(d.tags||[])];for(const v of [c.ownership,c.scale,c.industry_group,c.industry,d.batch,d.opportunity_type])if(v&&!['待核实','不适用','其他'].includes(v))result.push(v);if(['央企','地方国企'].includes(c.ownership))result.push('央国企');if(c.industry_group==='非互联网行业')result.push('传统行业');if((d.company||d.name||c.name||'').includes('华为'))result.push('华为');if(d.opportunity_type==='博士项目')result.push('申博士项目');return [...new Set(result)]}
+function badge(value,kind=''){return value?`<span class="badge ${kind}">${esc(value)}</span>`:''}
+function badges(values){return `<div class="badges">${[...new Set(values||[])].filter(Boolean).map(v=>badge(v)).join('')}</div>`}
+function link(url,label){if(!/^https?:\/\//i.test(url||''))return '';return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`}
+function labelsForSources(d){return (d.source_ids||[]).map(id=>db.sources.find(s=>s.id===id)?.data.name).filter(Boolean)}
+function renderPage(){
+  $('add').hidden=entity==='taxonomy';$('add').textContent='＋ 新增'+({jobs:'机会',companies:'公司 / 机构',sources:'公共渠道'}[entity]||'');
+  $('stats').hidden=entity!=='jobs';
+  if(entity==='taxonomy'){renderTaxonomy();return}
+  $('page-subtitle').textContent={jobs:'全部个人机会 · 点击数字筛选，再点一次返回；投递状态可筛选，招聘有效性仅作提示。点击任意一行弹出详情（点框外关闭）。',companies:'一家公司一份资料：名称、性质、行业、官网；具体岗位通过关联查看，不重复维护投递进度。',sources:'跨公司的汇总表、学校就业网、经验社区与本地档案；单个公司官网在公司资料维护。'}[entity];
+  const views=entity==='jobs'?Object.keys(viewsForJobs):entity==='sources'?['通用渠道','全部渠道','公司官网（历史保留）']:['全部记录'];
+  const intro={jobs:'',companies:'公司资料负责回答「去哪里找」；下面的机会数量可直接打开这家公司已保存的岗位。<a href="/monitor">公司监控配置</a>',sources:'只有具体公告时，直接填入机会的公告链接即可，无需新建渠道。已有公司官网来源及关联仍保留，可在快捷视图切换查看。'};
+  const scopedCompany=db.companies.find(r=>r.id===filters.companyId),scopedSource=db.sources.find(r=>r.id===filters.sourceId);
+  $('page').innerHTML=`${intro[entity]?`<div class="intro">${intro[entity]}</div>`:''}${scopedCompany||scopedSource?`<div class="scope">正在查看：${esc(scopedCompany?.data.name||scopedSource?.data.name)} 的关联机会（可用「清空筛选」返回全部）</div>`:''}<section class="toolbar" aria-label="筛选"><div class="control search"><label for="search">搜索机构、岗位、标签或备注</label><input id="search" placeholder="例如：岗位关键词 / 标签" value="${esc(filters.search||'')}"></div><div class="control"><label for="view">快捷视图</label><select id="view">${views.map(v=>`<option ${filters.view===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="control"><label for="tag-filter">分类 / 标签</label><select id="tag-filter"><option value="">全部分类</option>${[...new Set(db[entity].flatMap(r=>tagsFor(r.data)))].sort().map(v=>`<option ${filters.tag===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>${entity==='jobs'?`<div class="control"><label for="status-filter">投递状态</label><select id="status-filter"><option value="">全部状态</option>${db.statuses.map(s=>`<option ${filters.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>`:''}${entity==='jobs'?`<div class="control"><label for="order">排序</label><select id="order">${['优先处理','最新录入','最近投递','截止日期','跟进日期'].map(v=>`<option ${filters.order===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}${entity!=='sources'?`<label for="city-filter">地点 <input id="city-filter" placeholder="填写城市或远程" value="${esc(filters.city||'')}"></label>`:''}<label class="check"><input type="checkbox" id="archived" ${filters.archived?'checked':''}>含归档</label><button id="clear-filters">清空筛选</button></section><div class="result-line"><span id="result-count"></span><span>地点未知或多地公告需单独核实</span></div><div class="table-wrap"><table class="${entity==='jobs'?'jobs-table':''}"><thead id="table-head"></thead><tbody id="rows"></tbody></table></div>`;
+  for(const [id,key] of [['search','search'],['city-filter','city'],['view','view'],['order','order'],['tag-filter','tag'],['status-filter','status']])if($(id))$(id).addEventListener(['search','city-filter'].includes(id)?'input':'change',()=>{filters[key]=$(id).value;renderRows()});
+  for(const key of ['archived'])if($(key))$(key).onchange=()=>{filters[key]=$(key).checked;renderRows()};
+  $('clear-filters').onclick=()=>{filters={};renderPage()};renderRows();
+}
+function renderRows(){
+  let rows=db[entity].filter(r=>{const d=r.data;if(d.archived&&!filters.archived)return false;if(filters.companyId){const c=db.companies.find(r=>r.id===filters.companyId);if(!c||!(d.company_id?d.company_id===c.id:d.company===c.data.name))return false}if(filters.sourceId&&!(d.source_ids||[]).includes(filters.sourceId))return false;if(filters.city?.trim()&&!(d.city||'').toLowerCase().includes(filters.city.trim().toLowerCase()))return false;if(filters.status&&d.status!==filters.status)return false;if(filters.tag&&!tagsFor(d).includes(filters.tag))return false;const hay=JSON.stringify({...d,linked_company:firm(d)?.data,source_names:labelsForSources(d),rounds:(db.rounds||[]).filter(x=>x.job_id===r.id).map(x=>[x.occurred_on,x.stage,x.result,x.note,x.source].join(' ')).join(' ')}).toLowerCase();return (filters.search||'').trim().toLowerCase().split(/\s+/).every(s=>hay.includes(s))});
+  const isCard=['七天内截止','待投与准备中','已投后续','测评','笔试','AI 面试','真人面试','最关注'].includes(filters.view);
+  renderStats(isCard?rows:rows.filter(r=>matchView(r.data,r)));
+  rows=rows.filter(r=>matchView(r.data,r));
+  if(entity==='jobs')sortJobs(rows);
+  const flowCount=attendedFlowCount(rows,filters.view);
+  $('result-count').textContent=`显示 ${rows.length} 条 / 共 ${db[entity].length} 条`+(flowCount===null?'':` · 已参加 ${flowCount} 场（按公司+日期去重）`);
+  $('table-head').innerHTML='<tr>'+({jobs:['机构 / 岗位','类型 / 来源','投递进度','下一步 / 时间','详情'],companies:['公司 / 机构','分类','地点 / 方向','已存机会','来源','操作'],sources:['公共渠道','覆盖 / 类型','核验','使用方法 / 引用','入口','操作']}[entity]).map(v=>`<th>${v}</th>`).join('')+'</tr>';
+  $('rows').innerHTML=rows.map(r=>{const d=r.data;let cells;
+    if(entity==='jobs')cells=jobCells(r);
+    if(entity==='companies')cells=[`<div class="record-title">${esc(d.name)}</div><div class="row-links">${link(d.url,'官方入口')}</div>`,badges(tagsFor(d)),`<div>${esc(d.city||'地点待核实')}</div><div class="sub">${esc(d.directions||'方向待整理')}</div>`,`<button class="relation" data-company-jobs="${r.id}">查看机会（${companyJobs(r).length}）</button><div class="sub">${esc(d.next_action||'寻找符合条件的岗位')}</div>`,`<div>${esc(labelsForSources(d).join('、'))}</div><div class="sub">${esc(d.source_note||'')}</div>`];
+    if(entity==='sources')cells=[`<div class="record-title">${esc(d.name)}</div><div class="sub">${esc(d.cadence||'按需查看')}</div>`,badges([d.source_type,...(d.tags||[])]),`${badge(d.source_status||'待核实','warn')}<div class="sub">${esc(d.checked_on||'未记录核验日期')}</div>`,`${esc(d.usage||'')}<div class="row-links"><button class="relation" data-source-jobs="${r.id}">关联机会（${sourceJobs(r).length}）</button></div>`,link(d.url,'打开渠道')];
+    if(entity==='jobs')return `<tr class="job-row" data-job-row="${r.id}" tabindex="0">${cells.map(v=>`<td>${v}</td>`).join('')}<td><button type="button" class="edit" data-edit="${r.id}">编辑</button><button type="button" class="edit" data-expand="${r.id}">展开 ▾</button>${d.archived?'<div class="sub">已归档</div>':''}</td></tr>`;
+    return `<tr>${cells.map(v=>`<td>${v}</td>`).join('')}<td><button class="edit" data-edit="${r.id}">编辑</button>${d.archived?'<div class="sub">已归档</div>':''}</td></tr>`
+}).join('')||'<tr><td colspan="6"><div class="empty">当前条件下暂无记录。可以清空筛选，或点击右上角新增。</div></td></tr>';
+  $('rows').querySelectorAll('[data-company-jobs]').forEach(b=>b.onclick=()=>navigate('jobs',{view:'全部机会',companyId:Number(b.dataset.companyJobs)}));
+  $('rows').querySelectorAll('[data-source-jobs]').forEach(b=>b.onclick=()=>navigate('jobs',{view:'全部机会',sourceId:Number(b.dataset.sourceJobs)}));
+  $('rows').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(db[entity].find(r=>r.id===Number(b.dataset.edit))));
+  $('rows').querySelectorAll('tr[data-job-row]').forEach(tr=>{tr.onclick=ev=>{if(ev.target.closest('a,button,input,select,textarea,label'))return;openJobDetail(Number(tr.dataset.jobRow),tr)};tr.onkeydown=ev=>{if(ev.target!==tr)return;if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openJobDetail(Number(tr.dataset.jobRow),tr)}}});
+  $('rows').querySelectorAll('[data-expand]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openJobDetail(Number(b.dataset.expand),b)});
+}
+let jobDetailOpener=null;
+function openJobDetail(id,opener){
+  const r=db.jobs.find(x=>x.id===id);if(!r)return;
+  jobDetailOpener=opener||document.activeElement;
+  $('job-detail-title').textContent=(r.data.company||'')+' · '+(r.data.position||'');
+  $('job-detail-body').innerHTML=jobDetailHTML(r);
+  const dlg=$('job-detail-dialog');
+  if(!dlg.open)dlg.showModal();
+  $('job-detail-body').scrollTop=0;
+  $('close-job-detail').focus();
+}
+$('job-detail-dialog').addEventListener('click',ev=>{if(ev.target===$('job-detail-dialog'))$('job-detail-dialog').close()});
+$('job-detail-dialog').addEventListener('close',()=>{if(jobDetailOpener&&document.contains(jobDetailOpener))jobDetailOpener.focus();jobDetailOpener=null});
+$('close-job-detail').onclick=()=>$('job-detail-dialog').close();
+function jobDetailHTML(r){
+  const d=r.data;
+  const str=v=>Array.isArray(v)?v.join('、'):(v===true?'是':v===false?'否':v);
+  const fld=(k,v)=>`<div class="job-detail-field"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`;
+  let blocks=db.schemas.jobs.filter(f=>!['company_id','source_ids','archived'].includes(f.key)).map(f=>{
+    const v=d[f.key];
+    if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return '';
+    const val=f.type==='url'?link(v,'打开 ↗'):esc(str(v));
+    return fld(f.label,val);
+  }).filter(Boolean).join('');
+  const c=d.company_id?db.companies.find(x=>x.id===d.company_id):null;
+  if(c)blocks+=fld('关联公司资料',esc(c.data.name));
+  const sn=(d.source_ids||[]).map(id=>db.sources.find(s=>s.id===id)?.data.name).filter(Boolean);
+  if(sn.length)blocks+=fld('关联公共渠道',esc(sn.join('、')));
+  const rs=(db.rounds||[]).filter(x=>x.job_id===r.id).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b.id-a.id);
+  const rounds=rs.length?rs.map(x=>`<div class="round-row"><strong>${esc(x.occurred_on)}</strong>${badge(x.stage)}${badge(x.result)}<span class="round-text">${esc(x.note||'')}</span><span class="quiet">${esc(x.source||'')}</span></div>`).join(''):'<div class="quiet">暂无流程记录</div>';
+  return `<div class="job-detail"><div class="quiet">记录 #${r.id} · 创建于 ${esc(String(r.created_at||'').slice(0,10))}</div><div class="job-detail-grid">${blocks}</div><div class="job-detail-rounds"><h4>流程记录（${rs.length}）</h4>${rounds}</div></div>`;
+}
+function options(field,current){let values=field.type==='status'?db.statuses:(db.taxonomy[field.key]||[]);if(current&&!values.includes(current))values=[current,...values];return `<option value="">请选择 / 待核实</option>`+values.map(v=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
+function fieldHTML(f,d){const value=d[f.key]??'',id='field-'+f.key;let input;const common=`id="${id}" name="${f.key}" ${f.required?'required':''}`;
+  if(f.type==='textarea')input=`<textarea ${common}>${esc(value)}</textarea>`;
+  else if(['choice','status'].includes(f.type))input=`<select ${common}>${options(f,value)}</select>`;
+  else if(f.type==='companies')input=`<select ${common}><option value="">暂不关联</option>${db.companies.map(r=>`<option value="${r.id}" ${r.id===value?'selected':''}>${esc(r.data.name)}</option>`).join('')}</select>`;
+  else if(f.type==='sources')input=`<select multiple ${common}>${db.sources.map(r=>`<option value="${r.id}" ${(value||[]).includes(r.id)?'selected':''}>${esc(r.data.name)}</option>`).join('')}</select><span class="quiet">选填；⌘ / Ctrl 可多选。具体公告直接填下方链接，不必另外建渠道。</span>`;
+  else if(f.type==='checkbox')input=`<input type="checkbox" ${common} ${value?'checked':''} style="width:auto;justify-self:start">`;
+  else input=`<input ${common} type="${['date','url'].includes(f.type)?f.type:'text'}" value="${esc(f.type==='tags'?(value||[]).join('、'):value)}" placeholder="${esc(f.type==='tags'?'多个标签用顿号或逗号分开':f.placeholder||'')}" ${f.type==='tags'?'list="known-tags"':''}>`;
+  return `<div class="form-field ${['textarea','tags','sources'].includes(f.type)?'wide':''}"><label for="${id}">${esc(f.label)}${f.required?' *':''}</label>${input}</div>`;
+}
+function openEditor(row=null){editing=row;dirty=false;const d=row?.data||{};const defaults=entity==='jobs'?{status:'线索',validity:'待核实',pay:'待核实',priority:'先了解'}:{};const data={...defaults,...d};$('editor-title').textContent=(row?'编辑':'新增')+({jobs:'机会',companies:'公司 / 机构',sources:'公共渠道'}[entity]);$('record-meta').textContent=row?`记录 #${row.id} · 创建于 ${row.created_at.slice(0,10)} · 保存会记录修改历史`:({jobs:'先填公司与具体岗位名称；可直接填写公告链接，关联公司和渠道均可选。',companies:'只需维护一份公司资料；具体岗位与投递进度在「我的机会」。',sources:'优先记录跨公司通用渠道；单家公司官网填入公司资料即可。'}[entity]);$('history').hidden=!row;$('history-box').textContent='';$('form-error').classList.remove('show');$('save-state').textContent='';
+  $('form-fields').innerHTML=editorFields(row,data);
+  if(entity==='jobs')bindJobEditor();
+  roundEditingId=null;$('round-form').hidden=true;renderRounds();
+  $('editor').showModal();$('editor').querySelector('.dialog-body').scrollTop=0;
+  $('form-fields').querySelector('input,select')?.focus();
+}
+function closeEditor(){if(dirty&&!confirm('有尚未保存的修改，确定放弃这些输入？'))return;$('editor').close();dirty=false}
+$('editor-form').addEventListener('input',()=>{dirty=true;$('save-state').textContent='尚未保存'});$('editor-form').addEventListener('change',()=>{dirty=true;$('save-state').textContent='尚未保存'});
+$('editor-form').onsubmit=async event=>{event.preventDefault();const data={};for(const f of db.schemas[entity]){const element=$('field-'+f.key);let value=element.value;if(f.type==='tags')value=splitTags(value);if(f.type==='sources')value=[...element.selectedOptions].map(o=>Number(o.value));if(f.type==='companies')value=value?Number(value):'';if(f.type==='checkbox')value=element.checked;data[f.key]=value}if(entity==='jobs'&&!data.status)data.status='线索';$('save').disabled=true;try{await api('/api/workspace/save/'+entity,{id:editing?.id,revision:editing?.revision,reviewed:$('review-source')?.checked?editing.source_change:undefined,data});dirty=false;$('editor').close();if(entity==='jobs'&&!editing)filters={};await reload();toast('已保存到本机数据库')}catch(error){$('form-error').textContent=error.message;$('form-error').classList.add('show');$('form-error').scrollIntoView({block:'nearest'})}finally{$('save').disabled=false}};
+$('history').onclick=async()=>{try{const rows=await api(`/api/workspace/history/${entity}/${editing.id}`);$('history-box').textContent=rows.slice(0,8).map(r=>{const before=r.before.data||{},after=r.after.data||{};const changed=Object.keys({...before,...after}).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]));const labels=changed.map(k=>db.schemas[entity].find(f=>f.key===k)?.label).filter(Boolean);return `${new Date(r.created_at+'Z').toLocaleString('zh-CN')}　${r.before.id?'修改':'新建'}：${before.status!==after.status&&after.status?(before.status||'新建')+' → '+after.status+'　':''}${labels.join('、')||'记录'}`}).join('\n')||'尚无工作台编辑记录；旧模块的历史操作未补造。'}catch(error){toast(error.message)}};
+for(const id of ['close-editor','cancel'])$(id).onclick=closeEditor;$('editor').addEventListener('cancel',event=>{event.preventDefault();closeEditor()});window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+function renderTaxonomy(){$('page-subtitle').textContent='每个选项单独一行；删除选项不会删除或批量改写已有记录。';$('page').innerHTML=`<div class="intro">机构性质、规模、行业、招聘批次和机会类型分别维护。已有记录中使用的旧值会保留，方便逐条调整。投递状态使用统一流程；面试轮次、等待事项等写在“阶段说明”。</div><div class="taxonomy">${Object.entries(db.taxonomy).map(([key,values])=>`<section><h3><label for="tax-${key}">${esc(db.labels[key]||key)}</label></h3><textarea id="tax-${key}" data-tax="${key}">${esc(values.join('\n'))}</textarea></section>`).join('')}</div><section class="intro" style="margin-top:18px"><strong>投递状态流程</strong><div class="status-flow" style="margin-top:10px">${db.statuses.map(s=>badge(s,'status')).join('')}</div></section><button class="primary" id="save-taxonomy">保存分类选项</button>`;$('save-taxonomy').onclick=async()=>{const values={};for(const element of document.querySelectorAll('[data-tax]'))values[element.dataset.tax]=[...new Set(element.value.split('\n').map(x=>x.trim()).filter(Boolean))];try{await api('/api/workspace/taxonomy',values);dirty=false;await reload();toast('分类选项已保存；原有记录保持原值')}catch(error){toast(error.message)}};document.querySelectorAll('[data-tax]').forEach(e=>e.oninput=()=>{dirty=true})}
+let roundEditingId=null;
+function roundsFor(jobId){return (db.rounds||[]).filter(r=>r.job_id===jobId).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b.id-a.id)}
+function renderRounds(){
+  const section=$('rounds-section');
+  if(entity!=='jobs'||!editing){section.hidden=true;return}
+  section.hidden=false;
+  const rs=roundsFor(editing.id);
+  $('round-list').innerHTML=rs.length?rs.map(r=>`<div class="round-row"><strong>${esc(r.occurred_on)}</strong>${badge(r.stage)}${badge(r.result,/未参加|未通过/.test(r.result)?'warn':'')}<span class="round-text">${esc(r.note||'')}</span><span class="quiet">${esc(r.source||'')}</span><button type="button" data-round-edit="${r.id}">改</button><button type="button" data-round-del="${r.id}">删</button></div>`).join(''):'<div class="quiet">还没有流程记录。点「＋ 添加流程记录」记一次邀请 / 考试 / 面试。</div>';
+  $('round-list').querySelectorAll('[data-round-edit]').forEach(b=>b.onclick=()=>openRoundForm(db.rounds.find(x=>x.id===Number(b.dataset.roundEdit))));
+  $('round-list').querySelectorAll('[data-round-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('删除这条流程记录？不会改变机会的投递状态。'))return;
+    try{await api('/api/workspace/round/delete',{id:Number(b.dataset.roundDel)});db.rounds=db.rounds.filter(x=>x.id!==Number(b.dataset.roundDel));renderRounds();toast('流程记录已删除')}catch(error){toast(error.message)}
+  });
+}
+function openRoundForm(round=null){
+  roundEditingId=round?.id||null;
+  $('round-form').hidden=false;
+  $('round-date').value=round?.occurred_on||localDate();
+  $('round-stage').innerHTML=db.round_options.stages.map(v=>`<option ${v===(round?.stage||'笔试')?'selected':''}>${esc(v)}</option>`).join('');
+  $('round-result').innerHTML=db.round_options.results.map(v=>`<option ${v===(round?.result||'待参加')?'selected':''}>${esc(v)}</option>`).join('');
+  $('round-note').value=round?.note||'';
+  $('round-source').value=round?.source||'用户确认';
+}
+$('round-add').onclick=()=>openRoundForm(null);
+$('round-cancel').onclick=()=>{$('round-form').hidden=true;roundEditingId=null};
+$('round-save').onclick=async()=>{
+  if(!editing)return toast('先保存这条机会，再添加流程记录');
+  const data={job_id:editing.id,occurred_on:$('round-date').value,stage:$('round-stage').value,result:$('round-result').value,note:$('round-note').value.trim(),source:$('round-source').value.trim()};
+  if(!data.occurred_on)return toast('请填写日期');
+  try{
+    await api('/api/workspace/round/save',{id:roundEditingId||undefined,data});
+    await reload();
+    $('round-form').hidden=true;roundEditingId=null;renderRounds();
+    toast('流程记录已保存；机会状态没有改变');
+  }catch(error){toast(error.message)}
+};
+$('rounds-section').addEventListener('input',event=>event.stopPropagation());
+$('rounds-section').addEventListener('change',event=>event.stopPropagation());
+$('add').onclick=()=>openEditor();$('refresh').onclick=async()=>{if(dirty&&!confirm('刷新会放弃尚未保存的分类输入，继续？'))return;dirty=false;try{await reload();toast('已从本机重新读取')}catch(error){toast(error.message)}};$('export').onclick=()=>{window.location.href='/api/workspace/export.json'};$('backup').onclick=async()=>{try{const result=await api('/api/workspace/backup',{});toast('完整备份已保存：'+result.location+result.filename)}catch(error){toast(error.message)}};
+reload().then(()=>{
+  const id=Number(new URLSearchParams(location.search).get('job'));
+  if(!id)return;
+  const row=db.jobs.find(r=>r.id===id);
+  history.replaceState(null,'',location.pathname+'#jobs');
+  if(!row)return toast('未找到该记录');
+  navigate('jobs',{view:'全部机会',archived:!!row.data.archived,search:row.data.company});
+  openEditor(row);
+}).catch(error=>{$('page-subtitle').textContent='读取失败';$('page').innerHTML=`<div class="fatal">${esc(error.message)}<br>请确认 JobTrack 已启动，再点击刷新。</div>`});
+</script>
+{% endblock %}

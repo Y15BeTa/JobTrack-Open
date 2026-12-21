@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}招聘监控 · JobTrack{% endblock %}
+
+{% block content %}
+  <div class="page-heading"><div><h1>公司监控配置</h1><p>与 <a href="/workspace#companies">公司与机构</a> 共用公司资料。开关仅记录关注意向，尚未启用官网定时抓取。</p></div></div>
+  <!-- 添加目标公司（分享模式下隐藏） -->
+  {% if not share_restricted %}
+  <div class="card">
+    <h2>目标公司清单</h2>
+    <form class="grid" action="/monitor/add" method="post">
+      <div>
+        <label>公司名 *</label>
+        <input name="name" required placeholder="如：联影医疗">
+      </div>
+      <div>
+        <label>招聘页链接</label>
+        <input name="url" placeholder="https://公司官网/careers">
+      </div>
+      <div>
+        <label>系统类型</label>
+        <select name="board">
+          <option value="">官网</option>
+          <option value="greenhouse">greenhouse</option>
+          <option value="ashby">ashby</option>
+          <option value="lever">lever</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <button type="submit">添加公司</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- 公司列表 -->
+  <div class="card">
+    <h2>监控列表</h2>
+    {% if companies %}
+    <table>
+      <thead>
+        <tr>
+          <th>公司</th>
+          <th>招聘页</th>
+          <th>系统</th>
+          <th>监控</th>
+          {% if not share_restricted %}<th>操作</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in companies %}
+        <tr>
+          <td><strong>{{ c.name }}</strong></td>
+          <td>{% if c.url %}<a href="{{ c.url }}" target="_blank">{{ c.url }}</a>{% else %}-{% endif %}</td>
+          <td>{{ c.board or '官网' }}</td>
+          <td>{% if c.enabled %}<span class="badge badge-offer">开启</span>{% else %}<span class="badge badge-默拒">关闭</span>{% endif %}</td>
+          {% if not share_restricted %}
+          <td>
+            <form action="/monitor/{{ c.id }}/toggle" method="post" style="display:inline;">
+              <button type="submit" class="delete-btn toggle-btn">切换</button>
+            </form>
+            <form action="/monitor/{{ c.id }}/delete" method="post" style="display:inline;" onsubmit="return confirm('确认删除？')">
+              <button type="submit" class="delete-btn">删除</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">还没有目标公司。可以先在公司资料中保存官网和关注方向。</div>
+    {% endif %}
+  </div>
+{% endblock %}
