@@ -331,7 +331,7 @@ def test_default_job_view_merges_history_and_status_filters_it():
     script = r"""
 const fs = require('fs'), vm = require('vm');
 const ctx = vm.createContext({entity: 'jobs', filters: {}, console});
-vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
 ctx.db = {rounds: [
   {job_id: 101, stage: '笔试', result: '已参加'},
   {job_id: 102, stage: '面试', result: '已参加'},
@@ -365,7 +365,9 @@ const result = vm.runInContext(`(() => {
 })()`, ctx);
 process.stdout.write(JSON.stringify(result));
 """
-    out = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        [node, "-", str(source)], input=script, encoding="utf-8", capture_output=True, check=True,
+    )
     result = json.loads(out.stdout)
     assert result["views"][0] == "全部机会"
     assert "当期机会" not in result["views"]
@@ -390,8 +392,8 @@ process.stdout.write(JSON.stringify(result));
 
 def test_workspace_has_visible_exam_interview_stat_shortcut():
     root = Path(__file__).resolve().parents[1]
-    js = (root / "static" / "opportunities.js").read_text()
-    html = (root / "templates" / "workspace.html").read_text()
+    js = (root / "static" / "opportunities.js").read_text(encoding="utf-8")
+    html = (root / "templates" / "workspace.html").read_text(encoding="utf-8")
     assert "stats.innerHTML=['七天内截止','待投与准备中','已投后续','最关注','测评','笔试','AI 面试','真人面试']" in js
     assert "const isCard=['七天内截止','待投与准备中','已投后续','测评','笔试','AI 面试','真人面试','最关注']" in html
     assert "grid-template-columns:repeat(4,minmax(110px,1fr))" in html
