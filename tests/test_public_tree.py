@@ -16,6 +16,8 @@ CHECKER = Path(__file__).resolve().parents[1] / 'tools' / 'check_public_tree.py'
     'skills/prepare-application/SKILL.md',
     'skills/prepare-application/references/checklist.md',
     'examples/workspace/company/example/README.md',
+    'docs/images/workspace-dashboard.png',
+    'docs/images/discovery.png',
 ])
 def test_public_workflow_routes_allowed(name):
     assert allowed(name)
@@ -33,6 +35,11 @@ def test_public_workflow_routes_allowed(name):
     'skills/prepare-application/AGENTS.md',
     'docs/agent-exercise.md',
     '.github/extra.json',
+    'docs/dashboard.png',
+    'docs/images/nested/dashboard.png',
+    'docs/images/dashboard.jpg',
+    'docs/images/.hidden.png',
+    'static/dashboard.png',
 ])
 def test_private_or_unreviewed_routes_blocked(name):
     assert not allowed(name)
@@ -59,3 +66,24 @@ def test_checker_scans_index_even_after_worktree_is_cleaned(tmp_path):
     reject = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
     assert reject.returncode == 1
     assert 'local path' in reject.stderr
+
+
+@pytest.mark.offline
+def test_checker_allows_reviewed_doc_png_and_checks_signature(tmp_path):
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git('init', '-q')
+    relative = 'docs/images/workspace-dashboard.png'
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b'\x89PNG\r\n\x1a\n' + b'\0' * 64)
+    git('add', '--', relative)
+    command = [sys.executable, str(CHECKER)]
+    assert subprocess.run(command, cwd=tmp_path, capture_output=True).returncode == 0
+
+    target.write_bytes(b'not a png')
+    git('add', '--', relative)
+    reject = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    assert reject.returncode == 1
+    assert 'PNG' in reject.stderr
