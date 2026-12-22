@@ -39,6 +39,7 @@ After the site shows a confirmation for this exact role (not just a same-employe
 - the actual submission date, exact submitted file name, SHA-256 and receipt/confirmation evidence in the user's private archive;
 - in JobTrack or the user's record, set `已投`, the actual date and resume filename, and add a `投递` round with result `已参加`, a concise note and the receipt source. Read the current record and revision first; re-read after writing. If writing fails, leave a pending note — never claim it succeeded.
 - a short run summary for the user's spot-check: which roles were submitted, the evidence path for each, and which were skipped or need a decision.
+- a field-level application log in the user's private archive: for every field in the submitted form, record the final value (including unchanged, blank and locked entries), the source or evidence and the reason for the value or decision; also include a brief action timeline, caveats and a short list for human spot-check. Write a draft before submitting and complete it with the receipt afterward. Never put this log in the public repo.
 
 When the user spot-checks later and finds an error, append the correction to the record and tell them; do not hide or overwrite the original evidence.
 
