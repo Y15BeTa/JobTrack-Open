@@ -12,6 +12,8 @@ ALLOWED_DIR = {'src', 'static', 'templates', 'extension', 'tests', 'requirements
 GITHUB_TEMPLATES = {'.github/pull_request_template.md'}
 ALLOWED_TEXT = {'.css', '.html', '.js', '.json', '.md', '.py', '.svg', '.txt', '.yaml', '.yml'}
 PUBLIC_ICONS = {'static/apple-touch-icon.png', 'static/favicon.ico'}
+PUBLIC_IMAGE_DIR = ('docs', 'images')
+PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 BLOCK_PARTS = {'data', 'private', 'backups', 'exports', '.venv', '__pycache__', 'attachments'}
 PRIVATE_MARKERS = {
     'local path': rb'(?:/(?:Users|home)/[A-Za-z0-9_.-]+/|[A-Za-z]:[\\/]+Users[\\/]+[A-Za-z0-9_.-]+)',
@@ -19,9 +21,19 @@ PRIVATE_MARKERS = {
 }
 
 
+def is_public_image(name: str) -> bool:
+    """Reviewed README screenshots live only in docs/images/*.png."""
+    p = PurePosixPath(name)
+    return (len(p.parts) == 3 and p.parts[:2] == PUBLIC_IMAGE_DIR
+            and p.suffix.lower() == '.png' and '..' not in p.parts
+            and not any(part.startswith('.') for part in p.parts))
+
+
 def allowed(name: str) -> bool:
     p = PurePosixPath(name)
     if name in ALLOWED_ROOT or name in PUBLIC_ICONS or name in GITHUB_TEMPLATES:
+        return True
+    if is_public_image(name):
         return True
     if p.parts[:2] == ('.github', 'workflows'):
         return len(p.parts) == 3 and p.suffix in {'.yml', '.yaml'}
@@ -53,8 +65,11 @@ def main() -> int:
             findings.append((name, 'unexpected path or file type'))
             continue
         data = subprocess.check_output(['git', 'cat-file', 'blob', blob.decode()])
-        if len(data) > 1_000_000 or (name not in PUBLIC_ICONS and b'\0' in data):
+        image = is_public_image(name)
+        if len(data) > 1_000_000 or (b'\0' in data and name not in PUBLIC_ICONS and not image):
             findings.append((name, 'oversized or binary file'))
+        if image and not data.startswith(PNG_SIGNATURE):
+            findings.append((name, 'invalid PNG image'))
         for label, pattern in PRIVATE_MARKERS.items():
             if re.search(pattern, data, re.IGNORECASE):
                 findings.append((name, label))
