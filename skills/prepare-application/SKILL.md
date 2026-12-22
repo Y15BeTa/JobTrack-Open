@@ -43,7 +43,9 @@ After the site shows a confirmation for this exact role (not just a same-employe
 
 ## Review, correct and improve
 
-After the handoff, explicitly remind the user to spot-check the field-level log, starting with flagged items. When the user reports an error or a changed preference, append the correction to the private record without overwriting the original evidence, and update the private requirement, answer source or checklist that led to the mistake so it is not repeated. If the lesson is generic, propose a public skill or documentation change; never include the user's private data.
+Review cadence is a user preference, not a universal gate. Follow the batch size and checkpoints the user specifies (for example one, five or ten roles before a review). If they authorize a batch without intermediate reviews, continue through it and gather the logs and reminder for a single batch review; do not pause to ask for approval after each application. Stop early only for a hard stop condition in the user's rules (for example an unknown qualification, a fresh declaration, login, CAPTCHA or a code requiring the user).
+
+At the agreed review point, explicitly remind the user to spot-check the field-level log, starting with flagged items. When the user reports an error or a changed preference, append the correction to the private record without overwriting the original evidence, and update the private requirement, answer source or checklist that led to the mistake so it is not repeated. If the lesson is generic, propose a public skill or documentation change; never include the user's private data.
 
 ## If the user submits manually
 
