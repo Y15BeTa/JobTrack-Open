@@ -28,6 +28,12 @@ Before submitting each role, confirm:
 
 Respect the batch limit and scope in the user's instructions. Do not duplicate a role already confirmed as submitted.
 
+## Browser interaction and user focus
+
+When browser automation is available, prefer a separate background or headless browser (for example Playwright or CDP) over driving the user's visible browser. Keep navigation, form reading and filling, uploads and verification out of the user's foreground. Reuse an authorized login session when this can be done without exposing credentials. JobTrack API calls, file checks, JD snapshots and searches do not require a visible window.
+
+Do not repeatedly bring Chrome or another visible window to the foreground as a convenience. If a login, CAPTCHA or one-time code needs the user, stop that application and report it; do not bypass it. If a site genuinely requires the visible browser, explain why first and get the user's agreement, then do the work in one short batch and pause if they say they are using the computer. A background run is not proof of success: confirm the exact role's confirmation page, text or screenshot, and record the browser mode, focus switching and reason in the private application log.
+
 After the site shows a confirmation for this exact role (not just a same-employer receipt for another role), record the result while it is fresh:
 
 - the actual submission date, exact submitted file name, SHA-256 and receipt/confirmation evidence in the user's private archive;
