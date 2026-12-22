@@ -41,7 +41,9 @@ After the site shows a confirmation for this exact role (not just a same-employe
 - a short run summary for the user's spot-check: which roles were submitted, the evidence path for each, and which were skipped or need a decision.
 - a field-level application log in the user's private archive: for every field in the submitted form, record the final value (including unchanged, blank and locked entries), the source or evidence and the reason for the value or decision; also include a brief action timeline, caveats and a short list for human spot-check. Write a draft before submitting and complete it with the receipt afterward. Never put this log in the public repo.
 
-When the user spot-checks later and finds an error, append the correction to the record and tell them; do not hide or overwrite the original evidence.
+## Review, correct and improve
+
+After the handoff, explicitly remind the user to spot-check the field-level log, starting with flagged items. When the user reports an error or a changed preference, append the correction to the private record without overwriting the original evidence, and update the private requirement, answer source or checklist that led to the mistake so it is not repeated. If the lesson is generic, propose a public skill or documentation change; never include the user's private data.
 
 ## If the user submits manually
 
