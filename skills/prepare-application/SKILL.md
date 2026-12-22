@@ -34,6 +34,16 @@ When browser automation is available, prefer a separate background or headless b
 
 Do not repeatedly bring Chrome or another visible window to the foreground as a convenience. If a login, CAPTCHA or one-time code needs the user, stop that application and report it; do not bypass it. If a site genuinely requires the visible browser, explain why first and get the user's agreement, then do the work in one short batch and pause if they say they are using the computer. A background run is not proof of success: confirm the exact role's confirmation page, text or screenshot, and record the browser mode, focus switching and reason in the private application log.
 
+## Login and verification handoff
+
+Many recruitment sites require an account login before a form can be submitted. Treat sign-in as a normal, planned stage of an authorized application — not as a permanent skip. It is a human handoff: the user handles passwords, CAPTCHA and one-time codes; the agent does the rest.
+
+- Check the existing authorized login early. If signed in, reuse that session without exposing credentials. If not, record the role as pending-login (site, role or URL, account hint, page or field reached, time) and tell the user exactly what to do. Keep other independent roles in an authorized batch moving unless the user says to stop for all.
+- The user performs the login, CAPTCHA and verification-code step themselves in the browser window they choose. Do not ask for a password or code in chat, solve a CAPTCHA, bypass it or automate it. Ask for the user's agreement before any visible-browser step.
+- After the user says it is done, re-read the page to verify the intended account and login state, then resume the same role in the background context. If it still is not signed in, report that and stop this role rather than retrying blindly.
+- Persist the signed-in session only in the user's private browser profile if authorized. Never write cookies, credentials or one-time codes to the private log, export or public repo. Record only the account hint, pending-login URL, time and the gate passed.
+- Leave 已投, application date and resume fields untouched until the exact role shows a successful submission. The pending-login note is not a submission result.
+
 After the site shows a confirmation for this exact role (not just a same-employer receipt for another role), record the result while it is fresh:
 
 - the actual submission date, exact submitted file name, SHA-256 and receipt/confirmation evidence in the user's private archive;
