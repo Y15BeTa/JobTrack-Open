@@ -6,6 +6,7 @@
 我的工作区/
 ├── JobTrack-Open/           # 从公开仓库 clone；在此更新和贡献代码
 │   ├── app.py / src/        # 应用及数据源适配
+│   ├── skills/              # 通用 Agent 流程，与代码一起更新
 │   ├── docs/ / examples/    # 公开说明与虚构样例
 │   ├── config.example.yaml  # 公开配置样板
 │   ├── config.local.yaml    # 本机可选配置，Git 已忽略
@@ -20,6 +21,7 @@
 
 - **日常使用者**：启动一次、建立自己的数据库即可。以后在 `JobTrack-Open/` 按[升级指南](setup-and-sync.md#升级与恢复)更新代码；数据库和私人档案不随代码发布，不会自动跨设备同步。
 - **维护者**：从 `JobTrack-Open/` 发功能分支。对照[改动归位表](../CONTRIBUTING.md#1-这次更新放哪里)，只暂存经过复核的通用文件。不要把旧项目整目录、私人规则、截图、快照、导出或凭据复制到公开仓库，也不要放进公开 Issue 或 PR。
+- **使用 Skill**：查看[网申准备 Skill 指南](agent-workflow.md)。Skill 可指向公开版的稳定检出；本地规则和资料继续放在私人工作区，旧看板无需为此更换。
 - **希望物理隔离**：把数据库和配置也放到仓库外。`JOBTRACK_DB_URL` 可指向你自己的 SQLite，`JOBTRACK_CONFIG` 可指向独立配置；目录要先存在。详见[本机数据](setup-and-sync.md#本机数据)。不要用真实路径或内容当示例提交。
 
 ## 已有旧版 JobTrack

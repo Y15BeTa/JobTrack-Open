@@ -1,0 +1,4 @@
+interface:
+  display_name: "网申准备"
+  short_description: "根据真实经历准备逐岗简历和网申字段，提交后归档"
+  default_prompt: "用 $prepare-application 准备这个岗位的网申。先告诉我缺哪些资料；不要替我提交。"

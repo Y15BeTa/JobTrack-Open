@@ -9,7 +9,7 @@
 | 看板、筛选、详情或表单 | `templates/`、`static/` | 改行为时补 `tests/`；用户操作变化写进 README 或 `docs/`。 |
 | 投递状态、轮次、API、数据库结构 | `app.py`、`src/workspace.py`、`src/store/` | 更新 `requirements/requirements.yaml`、离线测试。迁移必须用合成旧库验证数据保留、重复启动和备份恢复。 |
 | 数据源、同步、去重、书签导入 | `src/crawler/`、`src/scheduler/`、`src/store/` 或 `extension/` | 有新配置字段就改 `config.example.yaml`；`docs/setup-and-sync.md` 记接入、限制与验证状态；用合成数据测试。 |
-| 通用 Agent 指导：读 JD、定制简历、网申准备、归档 | `skills/<skill-name>/SKILL.md`（有该更新时再建） | 可配 `references/`、`scripts/`；写清输入、输出、权限确认点和示例。不复制个人规则、答案库或历史聊天。 |
+| 通用 Agent 指导：读 JD、定制简历、网申准备、归档 | `skills/<skill-name>/SKILL.md` | 写清输入、输出、权限确认点；用虚构岗位演练，安装与升级有变化时更新[使用指南](docs/agent-workflow.md)。不复制个人规则、答案库或历史聊天。 |
 | 空目录模板、虚构岗位和示例资料 | `examples/workspace/` | 用 README 解释生命周期。示例从零编写，用文本模板演示；不用真实简历、原始公告快照或真实回执。 |
 | 安装、部署、适配、升级 | `README.md`、`docs/setup-and-sync.md`、`tools/` | 依赖变化更新 `requirements.txt`；CI 变化放 `.github/workflows/`。注明实际跑过的平台。 |
 | 真实投递记录、附件、答案、回执、凭据、本机日志 | **不进公开仓库** | 留在各自的本机 `data/`、私有配置或仓库外的求职档案。公开 PR、Issue、Release 也不上传。 |
