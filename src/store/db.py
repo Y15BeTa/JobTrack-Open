@@ -732,7 +732,7 @@ def list_aggregated_jobs(session: Session, *, source: str | None = None,
             if ql in r.company.lower() or ql in r.position.lower()
             or ql in r.city.lower() or ql in r.industry.lower() or ql in r.biz_type.lower()
         ]
-    rows.sort(key=_agg_sort_time, reverse=(sort == "desc"))
+    rows.sort(key=lambda r: (_agg_sort_time(r), r.id), reverse=(sort == "desc"))
     return rows
 
 

@@ -3,7 +3,7 @@
 覆盖 requirements.yaml：REQ-JOB-FR-002（投递记录管理）、INV-001（唯一id+时间戳）。
 运行：pytest tests/ -m offline
 """
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -18,7 +18,7 @@ from src.store.db import (
     upsert_xhs_post, list_xhs_posts, update_xhs_tags, update_comment_label,
     count_valueless, delete_valueless, ensure_columns,
 )
-from src.store.models import JobStatus
+from src.store.models import AggregatedJob, JobStatus
 
 pytestmark = pytest.mark.offline
 
@@ -325,6 +325,13 @@ def test_aggregated_filters_and_sort(session):
     assert [r.company for r in list_aggregated_jobs(session, sort="asc")] == ["A公司", "B公司"]
     assert [r.company for r in list_aggregated_jobs(session, sort="desc")] == ["B公司", "A公司"]
     assert count_aggregated_by(session, "biz_type") == {"民企": 1, "外企": 1}
+
+    # Windows 时钟分辨率较粗，两次插入可能同一时刻；并列时也要有稳定顺序。
+    for row in session.query(AggregatedJob).all():
+        row.created_at = datetime(2026, 1, 1)
+    session.commit()
+    assert [r.company for r in list_aggregated_jobs(session, sort="asc")] == ["A公司", "B公司"]
+    assert [r.company for r in list_aggregated_jobs(session, sort="desc")] == ["B公司", "A公司"]
 
 
 def test_industry_tokens_split_and_filter(session):
