@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from src.config import get as cfg
+from src.config import get as cfg, local_port
 from src.crawler import feishu_crawler, nowcoder_crawler, xhs_crawler
 from src.scheduler import feishu_sync, nowcoder_sync
 from src.store.db import (
@@ -42,7 +42,7 @@ from src.store.models import JobStatus
 from src.store import workspace as desk
 
 HOST = cfg("app", "host", default="127.0.0.1")
-PORT = cfg("app", "port", default=8000)
+PORT = local_port()
 DEBUG = cfg("app", "debug", default=False)
 
 # ---------- 分享模式（给朋友看：口令 + 只读） ----------

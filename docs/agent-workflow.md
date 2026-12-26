@@ -52,7 +52,7 @@ Skill 会在你已登录的浏览器里按已确认的答案填表。**有证据
 
 ### 如何写回本机 JobTrack
 
-JobTrack 在本机运行（默认 `http://127.0.0.1:8000`；改了端口就按实际）。用**工作台 API**，不要直接改 SQLite：
+JobTrack 在本机运行（默认 `http://127.0.0.1:18728`；改了端口就按实际）。用**工作台 API**，不要直接改 SQLite：
 
 1. `GET /api/workspace/data`，在 `jobs` 里找到目标 `id`，记下 `revision` 和 `data`。回传前只保留 `schemas.jobs` 的字段——`recorded_date`、`parent_id` 等派生字段不要传。
 2. 把 `data.status` 改为 `已投`，`data.application_date` 改为实际提交日期，`data.resume` 改为实际提交的文件名；可把回执摘要追加到 `note` 或 `progress`。然后 POST `/api/workspace/save/jobs`：

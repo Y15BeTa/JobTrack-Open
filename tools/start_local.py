@@ -14,7 +14,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 os.environ["JOBTRACK_SHARE"] = "0"
-PORT = int(os.environ.get("JOBTRACK_PORT", "18728"))
+
+from src.config import local_port
+
+PORT = local_port()
 URL = f"http://127.0.0.1:{PORT}"
 
 

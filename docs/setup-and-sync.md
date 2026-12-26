@@ -5,7 +5,7 @@
 - `data/jobtrack.db`：默认 SQLite。附件与自己整理的配置、资料可放 `data/` 或仓库外，不要放公开目录。
 - `data/backups/`：默认备份目录。通过启动器打开已有库，会先做 SQLite 在线备份；如果使用自定义数据库文件，备份保存在该文件同级的 `backups/`。
 - `config.local.yaml`：需要适配时，从 `config.example.yaml` 复制一份再配置。可以通过 `JOBTRACK_CONFIG` 指向仓库外的文件；`JOBTRACK_DB_URL` 可覆盖数据库位置。更改配置后重启。
-- `JOBTRACK_PORT`：更换本机端口。同一台电脑如果已有 JobTrack 实例，请使用不同端口和数据库路径，避免启动到旧实例。`JOBTRACK_NO_BROWSER=1` 可禁止自动开浏览器。
+- `JOBTRACK_PORT`：更换本机端口（优先于配置的 `app.port`，默认 `18728`）。同一台电脑如果已有 JobTrack 实例，请使用不同端口和数据库路径，避免启动到旧实例。`JOBTRACK_NO_BROWSER=1` 可禁止自动开浏览器。
 - 看板日期按浏览器本地日历计算；汇总招聘时间按启动机器时区展示。
 
 保持监听在 `127.0.0.1`。此版本不是联网的多租户 SaaS，不提供多用户登录和账号隔离。不同电脑的数据库不自动互相同步；共享的是代码版本，而不是账本。
